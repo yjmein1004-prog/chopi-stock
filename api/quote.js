@@ -1,6 +1,6 @@
 /* 초피의 비밀 지갑 — 실시간 시세 중계 (Vercel Serverless Function)
  *
- * GET /api/quote?symbols=005930.KS,012860.KQ,AAPL,KRW=X
+ * GET /api/quote?symbols=005930.KS,012860.KQ,0011A0.KQ,AAPL,KRW=X
  *   → Yahoo Finance v8 chart API를 병렬로 조회해 공개 시세만 중계한다.
  *     증권사 API 키·계좌 연동 없음. 사용자의 보유 종목은 서버에 저장하지 않는다.
  *
@@ -12,6 +12,7 @@
 
 var HOSTS = ['query1.finance.yahoo.com', 'query2.finance.yahoo.com'];
 var UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36';
+/* 국내 숫자+영문 6자리 단축코드(0011A0.KQ, 0011A0.KS)도 통과한다 */
 var SYMBOL_RE = /^[A-Z0-9][A-Z0-9.\-=^]{0,24}$/;
 var FX_SYMBOL = 'KRW=X';
 var MAX_SYMBOLS = 40;

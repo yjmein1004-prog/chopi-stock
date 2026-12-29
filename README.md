@@ -7,17 +7,18 @@
 - 데이터는 기기 `localStorage`(`cs_*`)와 가족 Firebase RTDB `chopistock/{roomKey}`(PIN `0486` 해시 파생)에만 저장한다. 기존 `chopidiary` / `chopiledger` 경로는 건드리지 않는다.
 - PIN 잠금(4자리, `0486`) · JSON 백업/복원 · 다크 모드 · 4탭(자산·통계·관심·관리). cs-v3부터 앱을 새로 열 때마다(새 세션마다) 잠금 화면을 먼저 띄우고, 해제 표시는 `sessionStorage`(`cs_pwa_unlocked`)에만 둔다(같은 탭 새로고침은 해제 유지).
 - 테마: cs-v2 — 고급스러운 붉은색(소프트 로즈·버건디) 라이트/다크, 딥 루비 가죽 지갑 + 골드 스파크라인 아이콘.
+- cs-v4부터 국내 6자리 단축코드는 숫자+영문 대문자 혼합(예: `0011A0` → `0011A0.KQ`, `0011A0.KS`)도 허용하고 소문자는 대문자로 자동 변환한다. 미국 모드의 순수 영문 6자 티커(예: `QCSTIX`)는 막지 않는다.
 
 ## 구성
 
 | 파일 | 역할 |
 | --- | --- |
 | `index.html` | 앱 본체 (단일 파일, 외부 빌드 없음) |
-| `sw.js` | 서비스 워커 — `CACHE_VERSION = 'cs-v3'`, `/api/` 는 캐시하지 않고 항상 네트워크(`no-store`) |
+| `sw.js` | 서비스 워커 — `CACHE_VERSION = 'cs-v4'`, `/api/` 는 캐시하지 않고 항상 네트워크(`no-store`) |
 | `manifest.webmanifest` | PWA 매니페스트 (`초피의 비밀 지갑`, `standalone`) |
 | `icons/` | 앱 아이콘 4종 (`icon-192.png`, `icon-512.png`, `apple-touch-icon.png`, `favicon.png`) |
-| `api/quote.js` | `GET /api/quote?symbols=005930.KS,012860.KQ,AAPL,KRW=X` — Yahoo Finance v8 chart API 병렬 중계 (Vercel Serverless) |
-| `api/search.js` | `GET /api/search?q=삼성` / `q=AAPL` — Yahoo 자동완성(v6 autocomplete, ko-KR) + 한국어 별칭 |
+| `api/quote.js` | `GET /api/quote?symbols=005930.KS,012860.KQ,0011A0.KQ,AAPL,KRW=X` — Yahoo Finance v8 chart API 병렬 중계 (Vercel Serverless) |
+| `api/search.js` | `GET /api/search?q=삼성` / `q=AAPL` / `q=액스비스` — 네이버 금융 자동완성(한국어 종목명·영숫자 단축코드 보조)과 Yahoo 자동완성(v6 autocomplete, ko-KR) + 한국어 별칭 |
 
 ## API 응답 예시
 

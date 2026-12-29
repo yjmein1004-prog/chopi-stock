@@ -1,8 +1,9 @@
 /* 초피의 비밀 지갑 — 종목 검색 (Vercel Serverless Function)
  *
- * GET /api/search?q=삼성   /  q=AAPL  /  q=012860
- *   → Yahoo Finance 자동완성 API(v6/finance/autocomplete, lang=ko&region=KR)로
- *     한국어 종목명·영문·종목코드를 찾아 준다. 실패해도 앱은 수동 입력으로 동작한다.
+ * GET /api/search?q=삼성   /  q=AAPL  /  q=012860  /  q=액스비스
+ *   → 네이버 금융 자동완성(한국어 종목명·새 영숫자 단축코드 보조)과
+ *     Yahoo Finance 자동완성(v6/finance/autocomplete, lang=ko&region=KR)을 함께 조회한다.
+ *     네이버가 막히거나 늦으면 조용히 Yahoo 결과만 돌려주고, 둘 다 실패해도 앱은 수동 입력으로 동작한다.
  *
  * 응답: { ok, query, results: [{ symbol, name, exchange, exchangeCode, market, currency, type }] }
  */
@@ -11,6 +12,15 @@
 
 var UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36';
 var TIMEOUT_MS = 5000;
+
+/* 네이버 금융 자동완성(공개 JSON) — 한국어 종목명(예: 액스비스)·영숫자 6자리 단축코드(0011A0) 보조.
+   차단·오류가 나면 5분 동안 건너뛰어 검색이 느려지지 않게 한다. */
+var NAVER_AC_URL = 'https://m.stock.naver.com/front-api/search/autoComplete?query=';
+var NAVER_TIMEOUT_MS = 3000;
+var NAVER_COOLDOWN_MS = 5 * 60 * 1000;
+var naverDownUntil = 0;
+var NAVER_KR_EXCH = { KOSPI: 'KOSPI', KOSDAQ: 'KOSDAQ', KONEX: 'KONEX', KRX: 'KOSPI' };
+var NAVER_US_EXCH = { NASDAQ: 'NASDAQ', NYSE: 'NYSE', AMEX: 'AMEX' };
 
 /* 한국어 별칭 — 야후 자동완성이 한국어로 찾지 못하는 미국 종목·지수·환율 보조 */
 var ALIASES = [
@@ -90,6 +100,59 @@ async function autocomplete(q) {
   }
 }
 
+async function naverAutocomplete(q) {
+  if (Date.now() < naverDownUntil) return [];
+  var url = NAVER_AC_URL + encodeURIComponent(q) + '&target=stock';
+  try {
+    var r = await fetchJson(url, NAVER_TIMEOUT_MS);
+    if (r.status !== 200 || !r.json || !r.json.isSuccess || !r.json.result || !Array.isArray(r.json.result.items)) {
+      naverDownUntil = Date.now() + NAVER_COOLDOWN_MS;
+      return [];
+    }
+    return r.json.result.items;
+  } catch (e) {
+    naverDownUntil = Date.now() + NAVER_COOLDOWN_MS;
+    return [];
+  }
+}
+
+function mapNaver(x) {
+  if (!x || !x.code || !x.name) return null;
+  var nation = String(x.nationCode || '').toUpperCase();
+  var typeCode = String(x.typeCode || '').toUpperCase();
+  var code = String(x.code).trim().toUpperCase();
+  var isEtf = !!x.isEtf || x.stockEndType === 'etf';
+  if (nation === 'KOR') {
+    if (!/^[0-9A-Z]{6}$/.test(code)) return null;
+    var exKr = NAVER_KR_EXCH[typeCode];
+    if (!exKr) return null;
+    return {
+      symbol: code + (exKr === 'KOSPI' ? '.KS' : '.KQ'),
+      name: x.name,
+      exchange: exKr,
+      exchangeCode: typeCode,
+      market: 'KR',
+      currency: 'KRW',
+      type: isEtf ? 'etf' : 'stock'
+    };
+  }
+  if (nation === 'USA') {
+    /* 네이버는 BRK-B 를 'BRK B' 로 줄 때가 있어 공백을 하이픈으로 바꾼다. 순수 영문 티커는 그대로 */
+    var sym = code.replace(/\s+/g, '-');
+    if (!/^[A-Z0-9^][A-Z0-9.\-=^]{0,14}$/.test(sym)) return null;
+    return {
+      symbol: sym,
+      name: x.name,
+      exchange: NAVER_US_EXCH[typeCode] || x.typeName || typeCode || null,
+      exchangeCode: typeCode || null,
+      market: 'US',
+      currency: 'USD',
+      type: isEtf ? 'etf' : 'stock'
+    };
+  }
+  return null;
+}
+
 function mapResult(x) {
   if (!x || !x.symbol) return null;
   var type = String(x.type || '');
@@ -142,11 +205,13 @@ module.exports = async function handler(req, res) {
       return a.keys.some(function (k) { return lower.indexOf(k.toLowerCase()) !== -1; });
     });
 
-    var tasks = [autocomplete(q)];
-    if (aliasHits.length) {
-      aliasHits.slice(0, 2).forEach(function (a) { tasks.push(autocomplete(a.symbol.replace('^', ''))); });
-    }
-    var batches = await Promise.all(tasks);
+    var pYahoo = autocomplete(q);
+    var pNaver = naverAutocomplete(q);
+    var pAlias = aliasHits.length
+      ? Promise.all(aliasHits.slice(0, 2).map(function (a) { return autocomplete(a.symbol.replace('^', '')); }))
+      : Promise.resolve([]);
+    var batches = await Promise.all([pYahoo, pNaver, pAlias]);
+    var yahooBatch = batches[0], naverBatch = batches[1], aliasBatches = batches[2];
 
     var out = [];
     var seen = {};
@@ -158,7 +223,11 @@ module.exports = async function handler(req, res) {
     aliasHits.forEach(function (a) {
       push({ symbol: a.symbol, name: a.name, exchange: a.exchange, exchangeCode: null, market: a.market, currency: a.currency, type: a.symbol.charAt(0) === '^' ? 'index' : 'stock' });
     });
-    batches.forEach(function (batch) {
+    /* 기존 Yahoo 결과를 먼저 두고, 네이버 자동완성은 보조로 뒤에 붙인다
+       — Yahoo 가 못 찾는 한국어 종목명(예: 액스비스)·새 영숫자 단축코드(0011A0)를 채운다 */
+    yahooBatch.forEach(function (x) { push(mapResult(x)); });
+    naverBatch.forEach(function (x) { push(mapNaver(x)); });
+    aliasBatches.forEach(function (batch) {
       batch.forEach(function (x) { push(mapResult(x)); });
     });
 

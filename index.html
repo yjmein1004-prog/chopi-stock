@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- 2026-12-29 초피의 비밀 지갑 cs-v3 (붉은색 테마 · 열 때마다 PIN 잠금) — 국내·미국 주식 실시간 시세 PWA -->
+<!-- 2026-12-29 초피의 비밀 지갑 cs-v4 (영숫자 6자리 국내 종목코드 · 붉은색 테마 · 열 때마다 PIN 잠금) — 국내·미국 주식 실시간 시세 PWA -->
 <html lang="ko">
 <head>
 <meta charset="utf-8">
@@ -591,7 +591,7 @@
   'use strict';
 
   /* ══════════════ 기본 상수 ══════════════ */
-  var APP_VERSION = 'cs-v3';
+  var APP_VERSION = 'cs-v4';
   var TITLES = { home:'자산', stats:'통계', watch:'관심', manage:'관리' };
   var NAV = [
     { id:'home', label:'자산', icon:'wallet' },
@@ -1445,11 +1445,15 @@
     if(lbl) lbl.textContent = mode === 'US' ? 'USD' : '원';
     updateSymbolPreview(form);
   }
+  /* 국내 단축코드: 6자리 숫자 또는 숫자+영문 대문자 혼합(예: 005930, 0011A0) */
+  var KR_CODE_RE = /^[0-9A-Z]{6}$/;
+  /* 미국 모드에서 국내 코드로 의심할 때: 숫자가 1개 이상 든 6자리 — 순수 영문 6자 미국 티커는 막지 않는다 */
+  var KR_CODE_IN_US_RE = /^(?=.*\d)[0-9A-Z]{6}$/;
   function normalizeSymbol(raw, mode){
     var s = String(raw || '').trim().toUpperCase().replace(/\s+/g, '');
     if(!s) return { error:'종목코드·티커를 입력해 주세요.' };
     if(mode === 'US'){
-      if(/^\d{6}$/.test(s)) return { error:'미국 종목은 티커(예: AAPL)를 넣어 주세요. 국내 종목이면 시장을 코스피·코스닥으로 골라 주세요.' };
+      if(KR_CODE_IN_US_RE.test(s)) return { error:'미국 종목은 티커(예: AAPL)를 넣어 주세요. 국내 종목이면 시장을 코스피·코스닥으로 골라 주세요.' };
       if(/\.(KS|KQ)$/.test(s)) return { error:'미국 종목 티커에는 .KS·.KQ를 붙이지 않아요 (예: AAPL).' };
       if(!/^[A-Z0-9^][A-Z0-9.\-=^]{0,19}$/.test(s)) return { error:'티커 형식이 올바르지 않아요 (예: AAPL, BRK-B).' };
       return { symbol:s, market:'US', currency:'USD' };
@@ -1458,7 +1462,7 @@
     if(/\.KS$/.test(s)) forced = 'KOSPI';
     else if(/\.KQ$/.test(s)) forced = 'KOSDAQ';
     s = s.replace(/\.(KS|KQ)$/, '');
-    if(!/^\d{6}$/.test(s)) return { error:'국내 종목은 6자리 코드를 입력해 주세요 (예: 005930).' };
+    if(!KR_CODE_RE.test(s)) return { error:'국내 종목은 숫자·영문 6자리 코드를 입력해 주세요 (예: 005930, 0011A0).' };
     var mk = forced || mode;
     return { symbol: s + (mk === 'KOSDAQ' ? '.KQ' : '.KS'), market:'KR', currency:'KRW' };
   }
@@ -1468,7 +1472,7 @@
     if(!pre || !inp) return;
     var mode = readMarketMode(form);
     var raw = inp.value.trim();
-    if(!raw){ pre.textContent = mode === 'US' ? '미국 티커는 그대로 저장돼요 (예: AAPL).' : '6자리 코드를 넣으면 .KS 또는 .KQ가 붙어요.'; return; }
+    if(!raw){ pre.textContent = mode === 'US' ? '미국 티커는 그대로 저장돼요 (예: AAPL).' : '6자리 코드(예: 005930, 0011A0)를 넣으면 .KS 또는 .KQ가 붙어요.'; return; }
     var r = normalizeSymbol(raw, mode);
     if(r.error) pre.textContent = r.error;
     else pre.textContent = '저장될 티커: ' + r.symbol;
@@ -1489,11 +1493,11 @@
       (h ? '' :
         '<div class="field"><label for="hSearch">종목 찾기</label>' +
         '<div class="search-box"><svg class="glyph" aria-hidden="true"><use href="#glyph-search"></use></svg>' +
-        '<input class="input" id="hSearch" type="search" placeholder="종목명·코드·티커 (예: 삼성, AAPL, 012860)" autocomplete="off"></div>' +
+        '<input class="input" id="hSearch" type="search" placeholder="종목명·코드·티커 (예: 삼성, 액스비스, 0011A0, AAPL)" autocomplete="off"></div>' +
         '<div class="suggest" id="hSuggest" hidden></div>' +
         '<p class="hint">검색 결과를 고르면 아래 칸이 저절로 채워져요. 직접 입력해도 괜찮아요.</p></div>') +
       '<div class="field"><label for="hName">종목 이름</label><input class="input" id="hName" type="text" maxlength="24" value="' + esc(h ? h.name : '') + '" placeholder="예: 삼성전자" autocomplete="off"></div>' +
-      '<div class="field"><label for="hSymbol">종목코드 · 티커</label><input class="input mono" id="hSymbol" type="text" maxlength="24" value="' + esc(h ? h.symbol : '') + '" placeholder="예: 005930.KS 또는 AAPL" autocomplete="off" autocapitalize="characters" spellcheck="false"><p class="hint" id="hSymbolPreview"></p></div>' +
+      '<div class="field"><label for="hSymbol">종목코드 · 티커</label><input class="input mono" id="hSymbol" type="text" maxlength="24" value="' + esc(h ? h.symbol : '') + '" placeholder="예: 005930.KS, 0011A0.KQ 또는 AAPL" autocomplete="off" autocapitalize="characters" spellcheck="false"><p class="hint" id="hSymbolPreview"></p></div>' +
       '<div class="field"><label>시장</label>' + marketFormHtml('h', mode) + '</div>' +
       '<div class="field-row">' +
         '<div class="field"><label for="hQty">보유 수량 <span class="unit">(소수점 가능)</span></label><input class="input" id="hQty" type="number" step="any" min="0" inputmode="decimal" value="' + (h ? esc(h.qty) : '') + '" placeholder="예: 10 또는 0.5"></div>' +
@@ -1527,7 +1531,7 @@
         '<div class="suggest" id="wSuggest" hidden></div>' +
         '<p class="hint">검색 결과를 고르면 아래 칸이 저절로 채워져요. 직접 입력해도 괜찮아요.</p></div>') +
       '<div class="field"><label for="wName">종목 이름</label><input class="input" id="wName" type="text" maxlength="24" value="' + esc(w ? w.name : '') + '" placeholder="예: 카카오" autocomplete="off"></div>' +
-      '<div class="field"><label for="wSymbol">종목코드 · 티커</label><input class="input mono" id="wSymbol" type="text" maxlength="24" value="' + esc(w ? w.symbol : '') + '" placeholder="예: 035720.KS 또는 TSLA" autocomplete="off" autocapitalize="characters" spellcheck="false"><p class="hint" id="wSymbolPreview"></p></div>' +
+      '<div class="field"><label for="wSymbol">종목코드 · 티커</label><input class="input mono" id="wSymbol" type="text" maxlength="24" value="' + esc(w ? w.symbol : '') + '" placeholder="예: 035720.KS, 0011A0.KQ 또는 TSLA" autocomplete="off" autocapitalize="characters" spellcheck="false"><p class="hint" id="wSymbolPreview"></p></div>' +
       '<div class="field"><label>시장</label>' + marketFormHtml('w', mode) + '</div>' +
       '<div class="field"><label for="wMemo">메모 <span class="unit">(선택)</span></label><input class="input" id="wMemo" type="text" maxlength="60" value="' + esc(w ? w.memo : '') + '" placeholder="예: 3만원대 오면 살까" autocomplete="off"></div>' +
       '<p class="inline-err" id="wErr" hidden></p>' +
@@ -2308,12 +2312,27 @@
     }
   });
 
+  /* 종목코드 칸에 영문 소문자를 입력하면 바로 대문자로 바꾼다 (예: 0011a0 → 0011A0) */
+  function upperInput(el){
+    if(!el || typeof el.value !== 'string') return;
+    var up = el.value.toUpperCase();
+    if(up === el.value) return;
+    var pos = el.selectionStart;
+    el.value = up;
+    try { if(pos !== null && pos !== undefined) el.setSelectionRange(pos, pos); } catch (err) {}
+  }
   document.addEventListener('input', function (e) {
     var id = e.target && e.target.id;
     if (id === 'hSearch') { onSearchInput('h', e.target.value); return; }
     if (id === 'wSearch') { onSearchInput('w', e.target.value); return; }
-    if (id === 'hSymbol' || id === 'hName') { if (id === 'hSymbol') updateSymbolPreview('h'); return; }
-    if (id === 'wSymbol' || id === 'wName') { if (id === 'wSymbol') updateSymbolPreview('w'); return; }
+    if (id === 'hSymbol' || id === 'hName') {
+      if (id === 'hSymbol') { upperInput(e.target); updateSymbolPreview('h'); }
+      return;
+    }
+    if (id === 'wSymbol' || id === 'wName') {
+      if (id === 'wSymbol') { upperInput(e.target); updateSymbolPreview('w'); }
+      return;
+    }
   });
 
   document.addEventListener('keydown', function (e) {
