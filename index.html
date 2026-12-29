@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- 2026-12-29 초피의 비밀 지갑 cs-v4 (영숫자 6자리 국내 종목코드 · 붉은색 테마 · 열 때마다 PIN 잠금) — 국내·미국 주식 실시간 시세 PWA -->
+<!-- 2026-12-29 초피의 비밀 지갑 cs-v5 (국내 시세 네이버 금융 실시간 전환 · 영숫자 6자리 국내 종목코드 · 붉은색 테마 · 열 때마다 PIN 잠금) — 국내·미국 주식 실시간 시세 PWA -->
 <html lang="ko">
 <head>
 <meta charset="utf-8">
@@ -259,6 +259,7 @@
   .hero-cell b{display:block;font-size:14px;font-weight:800;letter-spacing:-.01em;line-height:1.35;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .hero-cell em{font-style:normal;font-size:11.5px;font-weight:700}
   .hero-cell .up{color:var(--hero-up)} .hero-cell .down{color:var(--hero-down)} .hero-cell .flat{color:var(--hero-quiet)}
+  .hero-src{display:block;margin-top:1px;font-size:9.5px;font-weight:600;color:var(--hero-quiet);line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:.92}
   .hero-warn{display:block;margin-top:8px;font-size:11.5px;font-weight:600;color:var(--hero-quiet)}
 
   /* ── 홈: 필터 ─────────────────────────── */
@@ -299,6 +300,7 @@
   .h-side{text-align:right}
   .h-side b{display:block;font-size:13.5px;font-weight:700;line-height:1.35}
   .h-side em{font-style:normal;font-size:12.5px;font-weight:700;margin-left:4px}
+  .h-side .q-src{display:block;font-size:10.5px;color:var(--faint);font-weight:600;margin-top:1px;line-height:1.3}
   .h-foot{margin-top:8px;padding-top:8px;border-top:1px dashed var(--line);font-size:12px;color:var(--quiet);font-weight:600}
   .h-foot-top{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .h-foot-bot{display:flex;justify-content:space-between;gap:8px;margin-top:3px;flex-wrap:wrap}
@@ -591,7 +593,7 @@
   'use strict';
 
   /* ══════════════ 기본 상수 ══════════════ */
-  var APP_VERSION = 'cs-v4';
+  var APP_VERSION = 'cs-v5';
   var TITLES = { home:'자산', stats:'통계', watch:'관심', manage:'관리' };
   var NAV = [
     { id:'home', label:'자산', icon:'wallet' },
@@ -861,11 +863,20 @@
   }
   function stateLabel(q){
     if(!q) return '';
+    if(q.sessionLabel) return q.sessionLabel;
     var s = q.marketState;
     if(s === 'REGULAR') return '장중';
     if(s === 'PRE') return '프리마켓';
     if(s === 'POST') return '애프터마켓';
     return '장마감';
+  }
+  /* 시세 출처·세션 한 줄: 국내는 '네이버 · 애프터마켓 마감'(폴백 시 'Yahoo · 장 마감'), 미국은 표시하지 않는다 */
+  function quoteSourceText(q, market){
+    if(!q || !q.source) return '';
+    var label = q.sessionLabel || '';
+    if(q.source === 'naver') return '네이버' + (label ? ' · ' + label : '');
+    if(market === 'KR') return 'Yahoo' + (label ? ' · ' + label : '');
+    return '';
   }
 
   /* ══════════════ 동기화 상태 UI ══════════════ */
@@ -1008,13 +1019,27 @@
 
     var updatedCell;
     if(quotesFetchedAt){
-      var anyRegular = false, anyPrePost = false;
+      var anyRegular = false, anyPrePost = false, anyAfterClose = false;
+      var anyKrNaver = false, anyKrYahoo = false, anyUsYahoo = false;
       Object.keys(quotes).forEach(function(k){
-        var s = quotes[k] && quotes[k].marketState;
+        var qq = quotes[k];
+        var s = qq && qq.marketState;
         if(s === 'REGULAR') anyRegular = true;
         if(s === 'PRE' || s === 'POST') anyPrePost = true;
+        if(qq && qq.sessionLabel === '애프터마켓 마감') anyAfterClose = true;
+        if(qq && qq.source === 'naver') anyKrNaver = true;
+        else if(qq && qq.source === 'yahoo'){
+          if(qq.market === 'KR') anyKrYahoo = true;
+          else if(qq.market === 'US' || qq.market === 'FX' || qq.market === 'INDEX') anyUsYahoo = true;
+        }
       });
-      updatedCell = '<span class="lbl">마지막 갱신</span><b>' + fmtClockKst(quotesFetchedAt) + '</b><em class="flat">' + (quoteLoading ? '갱신 중…' : (anyRegular ? '장중 시세' : anyPrePost ? '시간외 거래 중' : '장마감 · 최근 체결가')) + '</em>';
+      var statusText = quoteLoading ? '갱신 중…' : (anyRegular ? '장중 시세' : anyPrePost ? '시간외 거래 중' : anyAfterClose ? '애프터마켓 마감' : '장마감 · 최근 체결가');
+      var srcBits = [];
+      if(anyKrNaver) srcBits.push('국내 네이버 금융');
+      if(anyKrYahoo) srcBits.push('국내 Yahoo 폴백');
+      if(anyUsYahoo) srcBits.push('미국·환율 Yahoo');
+      updatedCell = '<span class="lbl">마지막 갱신</span><b>' + fmtClockKst(quotesFetchedAt) + '</b><em class="flat">' + statusText + '</em>' +
+        (srcBits.length ? '<span class="hero-src">' + srcBits.join(' · ') + '</span>' : '');
     } else {
       updatedCell = '<span class="lbl">마지막 갱신</span><b>' + (quoteLoading ? '갱신 중…' : '—') + '</b><em class="flat">' + (quoteError ? '시세 오류' : '아직 없음') + '</em>';
     }
@@ -1100,6 +1125,7 @@
     var retHtml = m.pnlPct != null ? '<span class="h-ret ' + signClass(m.pnlPct) + '">' + fmtPct(m.pnlPct) + '</span>' : '<span class="h-ret flat">—</span>';
     var sub = esc(h.symbol) + (marketLabel(h) ? ' <span class="dot">·</span> ' + esc(marketLabel(h)) : '') + ' <span class="dot">·</span> ' + esc(brokerName(h.broker));
     var valHtml = m.valueKrw != null ? fmtKrw(m.valueKrw) : '—';
+    var srcText = quoteSourceText(q, h.market);
     var sidePrice;
     if(m.price != null){
       sidePrice = fmtPrice(m.price, m.cur) + (m.todayPct != null ? '<em class="' + signClass(m.todayPct) + '">' + arrow(m.todayPct) + fmtPct(m.todayPct) + '</em>' : '');
@@ -1124,7 +1150,7 @@
       '<div class="h-sub">' + sub + '</div>' +
       '<div class="h-main">' +
         '<div class="h-val"><span class="lbl">평가금액</span><b>' + valHtml + '</b></div>' +
-        '<div class="h-side"><span class="lbl">현재가 · 오늘</span><b>' + sidePrice + '</b></div>' +
+        '<div class="h-side"><span class="lbl">현재가 · 오늘</span><b>' + sidePrice + '</b>' + (srcText ? '<span class="q-src">' + esc(srcText) + '</span>' : '') + '</div>' +
       '</div>' +
       '<div class="h-foot">' +
         '<div class="h-foot-top">' + fmtQty(h.qty) + '주 <span class="dot">·</span> 평균 <b>' + fmtPrice(h.avgPrice, m.cur) + '</b></div>' +
@@ -1280,7 +1306,8 @@
       }
       var chgHtml = chg != null ? '<span class="w-chg ' + signClass(chg) + '">' + arrow(chg) + fmtPct(chg) + '</span>' : '<span class="w-chg flat">—</span>';
       var exch = marketLabel(w);
-      var sub = esc(w.symbol) + (exch ? ' <span class="dot">·</span> ' + esc(exch) : '') + (q && q.updatedAt ? ' <span class="dot">·</span> ' + fmtDateTimeKst(q.updatedAt) + ' 기준' : '');
+      var wSrc = quoteSourceText(q, w.market);
+      var sub = esc(w.symbol) + (exch ? ' <span class="dot">·</span> ' + esc(exch) : '') + (q && q.updatedAt ? ' <span class="dot">·</span> ' + fmtDateTimeKst(q.updatedAt) + ' 기준' : '') + (wSrc ? ' <span class="dot">·</span> ' + esc(wSrc) : '');
       return '<article class="card w-card" data-act="edit-watch" data-id="' + esc(w.id) + '" role="button" tabindex="0" aria-label="' + esc(w.name) + ' 수정">' +
         '<div class="h-head"><div class="h-title"><span class="h-name">' + esc(w.name) + '</span>' + marketBadge(w) + '</div>' + chgHtml + '</div>' +
         '<div class="h-sub">' + sub + '</div>' +
@@ -1327,6 +1354,7 @@
         '<button type="button" class="btn sm" data-act="fx-apply">적용</button>' +
         '<span class="hint" style="margin:0;width:100%">지금 시세 환율은 ' + liveFx + '예요.</span>' +
       '</div>' +
+      '<p class="hint" id="quoteSourceHint">국내 주식은 네이버 금융 실시간 시세(정규장 + NXT 시간외, 안 되면 Yahoo 폴백), 미국 주식과 원/달러 환율은 Yahoo Finance 공개 데이터를 써요.</p>' +
     '</section>';
 
     var dataCard = '<section class="card m-group" id="manageData" aria-label="백업과 복원">' +
@@ -1371,7 +1399,7 @@
     el.innerHTML = '<h2 class="screen-title">관리</h2>' +
       '<div class="manage-grid">' + brokerCard + fxCard + dataCard + syncCard + lockCard + sampleCard + '</div>' +
       '<p class="m-ver" id="versionLabel">초피의 비밀 지갑 · 버전 ' + APP_VERSION + '</p>' +
-      '<p class="foot-note">실시간 시세는 Yahoo Finance 공개 데이터를 약 15~60초 지연으로 보여 주며, 투자 조언이 아니에요.<br>보유 종목은 이 기기와 가족 Firebase 방에만 저장돼요.</p>';
+      '<p class="foot-note">시세는 국내 네이버 금융 · 미국 Yahoo Finance 공개 데이터로 보여 주며, 투자 조언이 아니에요.<br>보유 종목은 이 기기와 가족 Firebase 방에만 저장돼요.</p>';
   }
 
   /* ══════════════ 토스트·확인 ══════════════ */

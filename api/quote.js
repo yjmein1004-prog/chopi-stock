@@ -1,11 +1,14 @@
 /* 초피의 비밀 지갑 — 실시간 시세 중계 (Vercel Serverless Function)
  *
  * GET /api/quote?symbols=005930.KS,012860.KQ,0011A0.KQ,AAPL,KRW=X
- *   → Yahoo Finance v8 chart API를 병렬로 조회해 공개 시세만 중계한다.
+ *   → 국내 주식(.KS/.KQ)은 네이버 금융 실시간 API(m.stock.naver.com/api/stock/{code}/basic)를
+ *     먼저 조회해 정규장 + NXT 프리/애프터마켓 시세를 반영하고, 실패·타임아웃·차단 시 Yahoo Finance v8
+ *     chart API로 종목 단위 폴백한다. 미국 주식·지수·환율(KRW=X)은 기존 Yahoo Finance v8 chart API를 쓴다.
  *     증권사 API 키·계좌 연동 없음. 사용자의 보유 종목은 서버에 저장하지 않는다.
  *
  * 응답: { ok, fetchedAt, usdKrw, quotes: { [symbol]: { symbol, name, price, prevClose,
- *         change, changePct, currency, marketState, updatedAt, ... } } }
+ *         change, changePct, currency, marketState, updatedAt, source, sessionLabel, ... } } }
+ *   source: 'naver' | 'yahoo'
  */
 
 'use strict';
@@ -18,10 +21,26 @@ var FX_SYMBOL = 'KRW=X';
 var MAX_SYMBOLS = 40;
 var TIMEOUT_MS = 4500;
 
+/* 네이버 금융 실시간 시세 — api/search.js 와 같은 도메인·헤더, 실패하면 Yahoo로 폴백 */
+var NAVER_BASIC_URL = 'https://m.stock.naver.com/api/stock/';
+var NAVER_TIMEOUT_MS = 4500;
+var NAVER_COOLDOWN_MS = 60 * 1000;
+var naverDownUntil = 0;
+
 function round(v, d) {
   if (typeof v !== 'number' || !isFinite(v)) return null;
   var p = Math.pow(10, d);
   return Math.round(v * p) / p;
+}
+
+/* "180,400" · "1,700" · "0.95" 같은 네이버 문자열 숫자를 number 로 */
+function parseNumber(v) {
+  if (typeof v === 'number') return isFinite(v) ? v : null;
+  if (v === null || v === undefined) return null;
+  var s = String(v).replace(/,/g, '').trim();
+  if (!s) return null;
+  var n = Number(s);
+  return isFinite(n) ? n : null;
 }
 
 function cleanSymbols(raw) {
@@ -62,6 +81,13 @@ function marketStateOf(meta, nowMs) {
   return 'CLOSED';
 }
 
+function sessionLabelOf(state) {
+  if (state === 'REGULAR') return '정규장';
+  if (state === 'PRE') return '프리마켓';
+  if (state === 'POST') return '애프터마켓';
+  return '장 마감';
+}
+
 async function fetchJson(url, timeoutMs) {
   var ctl = new AbortController();
   var timer = setTimeout(function () { try { ctl.abort(); } catch (e) {} }, timeoutMs);
@@ -80,6 +106,129 @@ async function fetchJson(url, timeoutMs) {
     return { status: res.status, json: json, text: text };
   } finally {
     clearTimeout(timer);
+  }
+}
+
+/* ── 네이버 금융 basic 응답 → 앱 시세 객체 ──────────────────────────
+ * 기본 필드: closePrice(정규장 종가 겸 대표 현재가), compareToPreviousClosePrice(전일 대비),
+ *            fluctuationsRatio(등락률 %), compareToPreviousPrice.code
+ *              ('1' 상한 · '2' 상승 · '3' 보합 · '4' 하한 · '5' 하락)
+ * overMarketPriceInfo: NXT 프리/애프터마켓 시간외 시세 (overPrice·overMarketStatus·tradingSessionType…)
+ *   closePrice 가 항상 시간외 가격을 품고 있지는 않다(예: LG화학 정규장 279,000 vs NXT 278,500).
+ *   그래서 overMarketPriceInfo.overPrice 가 유효하고 상태가 OPEN/CLOSE 이거나 정규장보다 최신이면
+ *   그 시간외 가격·등락을 현재가로 쓴다. 없으면 closePrice 와 그 등락을 쓴다. */
+function naverTrendSign(code) {
+  var c = String(code == null ? '' : code);
+  if (c === '4' || c === '5') return -1; /* 하한 · 하락 */
+  if (c === '3') return 0;               /* 보합 */
+  return 1;                              /* '1' 상한 · '2' 상승 */
+}
+
+function isNewerIso(a, b) {
+  var ta = Date.parse(a);
+  var tb = Date.parse(b);
+  return isFinite(ta) && (!isFinite(tb) || ta > tb);
+}
+
+function isoOrNull(v) {
+  if (!v) return null;
+  var d = new Date(v);
+  return isNaN(d.getTime()) ? null : d.toISOString();
+}
+
+function toNaverQuote(reqSym, j) {
+  if (!j || typeof j !== 'object') return null;
+  var closePrice = parseNumber(j.closePrice);
+  if (closePrice === null || closePrice <= 0) return null;
+
+  var price = closePrice;
+  var diffAmt = parseNumber(j.compareToPreviousClosePrice);
+  var diffPct = parseNumber(j.fluctuationsRatio);
+  var trendCode = j.compareToPreviousPrice && j.compareToPreviousPrice.code;
+  var tradedAt = j.localTradedAt || null;
+
+  var over = (j.overMarketPriceInfo && typeof j.overMarketPriceInfo === 'object') ? j.overMarketPriceInfo : null;
+  var overPrice = over ? parseNumber(over.overPrice) : null;
+  var overStatus = over ? String(over.overMarketStatus || '').toUpperCase() : '';
+  var overSession = over ? String(over.tradingSessionType || '').toUpperCase() : '';
+  var overUse = !!(over && overPrice !== null && overPrice > 0 &&
+    (overStatus === 'OPEN' || overStatus === 'CLOSE' || isNewerIso(over.localTradedAt, j.localTradedAt)));
+
+  if (overUse) {
+    price = overPrice;
+    var oAmt = parseNumber(over.compareToPreviousClosePrice);
+    var oPct = parseNumber(over.fluctuationsRatio);
+    if (oAmt !== null) diffAmt = oAmt;
+    if (oPct !== null) diffPct = oPct;
+    if (over.compareToPreviousPrice && over.compareToPreviousPrice.code != null) trendCode = over.compareToPreviousPrice.code;
+    if (over.localTradedAt) tradedAt = over.localTradedAt;
+  }
+
+  var sign = naverTrendSign(trendCode);
+  var change = 0;
+  var changePct = 0;
+  if (sign !== 0) {
+    change = round(sign * Math.abs(diffAmt !== null ? diffAmt : 0), 4);
+    changePct = round(sign * Math.abs(diffPct !== null ? diffPct : 0), 4);
+  }
+  var prevClose = round(price - change, 4);
+
+  var marketState = 'CLOSED';
+  if (over && (overSession === 'PRE_MARKET' || overSession === 'AFTER_MARKET') && overStatus === 'OPEN') {
+    marketState = overSession === 'PRE_MARKET' ? 'PRE' : 'POST';
+  } else if (String(j.marketStatus || '').toUpperCase() === 'OPEN') {
+    marketState = 'REGULAR';
+  }
+
+  var sessionLabel = sessionLabelOf(marketState);
+  if (marketState === 'CLOSED' && overUse && overStatus === 'CLOSE') {
+    sessionLabel = overSession === 'PRE_MARKET' ? '프리마켓 마감' : '애프터마켓 마감';
+  }
+
+  var exType = j.stockExchangeType && typeof j.stockExchangeType === 'object' ? j.stockExchangeType : null;
+  var exchangeName = j.stockExchangeName || (exType && (exType.name || exType.nameEng)) || null;
+  var exchangeCode = exType && exType.code ? exType.code : null;
+
+  return {
+    symbol: reqSym,
+    name: j.stockName || reqSym,
+    shortName: j.stockName || null,
+    price: price,
+    prevClose: prevClose,
+    change: change,
+    changePct: changePct,
+    currency: 'KRW',
+    marketState: marketState,
+    updatedAt: isoOrNull(tradedAt),
+    market: 'KR',
+    exchange: exchangeName,
+    exchangeCode: exchangeCode,
+    dayHigh: null,
+    dayLow: null,
+    fiftyTwoWeekHigh: null,
+    fiftyTwoWeekLow: null,
+    volume: null,
+    source: 'naver',
+    sessionLabel: sessionLabel
+  };
+}
+
+async function fetchNaverQuote(sym, nowMs) {
+  if (Date.now() < naverDownUntil) return null;
+  var code = String(sym || '').replace(/\.(KS|KQ)$/i, '');
+  if (!/^[0-9A-Z]{6}$/.test(code)) return null;
+  var url = NAVER_BASIC_URL + code + '/basic';
+  try {
+    var r = await fetchJson(url, NAVER_TIMEOUT_MS);
+    if (r.status !== 200 || !r.json) {
+      /* 차단(403)·속도제한(429)·서버오류면 잠시 건너뛰어 폴백이 느려지지 않게 한다 */
+      if (r.status === 403 || r.status === 429 || r.status >= 500) naverDownUntil = Date.now() + NAVER_COOLDOWN_MS;
+      return null;
+    }
+    return toNaverQuote(sym, r.json);
+  } catch (e) {
+    naverDownUntil = Date.now() + NAVER_COOLDOWN_MS;
+    return null;
   }
 }
 
@@ -102,6 +251,7 @@ function toQuote(reqSym, meta, nowMs) {
     updatedAt = new Date(meta.regularMarketTime * 1000).toISOString();
   }
   var currency = meta.currency || (market === 'KR' ? 'KRW' : market === 'US' ? 'USD' : null);
+  var state = marketStateOf(meta, nowMs);
   return {
     symbol: reqSym,
     name: meta.longName || meta.shortName || meta.symbol || reqSym,
@@ -111,7 +261,7 @@ function toQuote(reqSym, meta, nowMs) {
     change: change,
     changePct: changePct,
     currency: currency,
-    marketState: marketStateOf(meta, nowMs),
+    marketState: state,
     updatedAt: updatedAt,
     market: market,
     exchange: meta.fullExchangeName || meta.exchangeName || null,
@@ -120,11 +270,23 @@ function toQuote(reqSym, meta, nowMs) {
     dayLow: typeof meta.regularMarketDayLow === 'number' ? meta.regularMarketDayLow : null,
     fiftyTwoWeekHigh: typeof meta.fiftyTwoWeekHigh === 'number' ? meta.fiftyTwoWeekHigh : null,
     fiftyTwoWeekLow: typeof meta.fiftyTwoWeekLow === 'number' ? meta.fiftyTwoWeekLow : null,
-    volume: typeof meta.regularMarketVolume === 'number' ? meta.regularMarketVolume : null
+    volume: typeof meta.regularMarketVolume === 'number' ? meta.regularMarketVolume : null,
+    source: 'yahoo',
+    sessionLabel: sessionLabelOf(state)
   };
 }
 
 async function fetchQuote(sym, nowMs) {
+  var market = classify(sym);
+
+  /* 국내 주식(.KS/.KQ): 네이버 금융 실시간 1순위 → 실패하면 아래 Yahoo 폴백 */
+  if (market === 'KR') {
+    try {
+      var nq = await fetchNaverQuote(sym, nowMs);
+      if (nq) return nq;
+    } catch (e) {}
+  }
+
   var errors = [];
   for (var i = 0; i < HOSTS.length; i++) {
     var url = 'https://' + HOSTS[i] + '/v8/finance/chart/' + encodeURIComponent(sym) + '?interval=1d&range=1d';
@@ -137,7 +299,8 @@ async function fetchQuote(sym, nowMs) {
         /* 종목이 없거나 상장폐지 — 다른 호스트를 다시 부르지 않는다 */
         return {
           symbol: sym, name: null, price: null, prevClose: null, change: null, changePct: null,
-          currency: null, marketState: 'CLOSED', updatedAt: null, market: classify(sym),
+          currency: null, marketState: 'CLOSED', updatedAt: null, market: market,
+          source: 'yahoo', sessionLabel: '장 마감',
           error: 'NOT_FOUND'
         };
       }
@@ -148,7 +311,8 @@ async function fetchQuote(sym, nowMs) {
   }
   return {
     symbol: sym, name: null, price: null, prevClose: null, change: null, changePct: null,
-    currency: null, marketState: 'CLOSED', updatedAt: null, market: classify(sym),
+    currency: null, marketState: 'CLOSED', updatedAt: null, market: market,
+    source: 'yahoo', sessionLabel: '장 마감',
     error: 'UNAVAILABLE'
   };
 }
