@@ -1,20 +1,20 @@
 <!DOCTYPE html>
-<!-- 2026-12-29 초피의 비밀 지갑 cs-v1 — 국내·미국 주식 실시간 시세 PWA -->
+<!-- 2026-12-29 초피의 비밀 지갑 cs-v2 (붉은색 테마) — 국내·미국 주식 실시간 시세 PWA -->
 <html lang="ko">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-<meta name="theme-color" content="#DCE9F6" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0F1A27" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#F6D0D4" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#171012" media="(prefers-color-scheme: dark)">
 <title>초피의 비밀 지갑</title>
 <meta name="description" content="국내·미국 주식을 한곳에 모아 실시간 시세와 환율로 보는 초이의 비밀 지갑">
 <meta name="robots" content="noindex, nofollow">
 <link rel="manifest" href="./manifest.webmanifest">
-<link rel="icon" type="image/png" sizes="64x64" href="./icons/favicon.png?v=blue">
-<link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png?v=blue">
-<link rel="icon" type="image/png" sizes="512x512" href="./icons/icon-512.png?v=blue">
-<link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png?v=blue">
+<link rel="icon" type="image/png" sizes="64x64" href="./icons/favicon.png?v=red">
+<link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png?v=red">
+<link rel="icon" type="image/png" sizes="512x512" href="./icons/icon-512.png?v=red">
+<link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png?v=red">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -24,45 +24,48 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <style>
   :root{
-    --ground:#F3F6FA;
+    /* cs-v2 — 고급스러운 붉은색(소프트 로즈·버건디) 테마 */
+    --ground:#FDF7F7;
     --card:#FFFFFF;
-    --fill:#EEF2F7;
-    --fill-2:#E3EAF2;
-    --text:#1F3147;
-    --quiet:#5B6C82;
-    --faint:#8FA0B4;
-    --key:#1F3147;
+    --fill:#F8EFEF;
+    --fill-2:#EFE0E2;
+    --text:#3E1A21;
+    --quiet:#7A5660;
+    --faint:#8A6E76;
+    --key:#8E2436;
     --on-key:#FFFFFF;
-    --up:#E04848;
-    --down:#2F6FE4;
-    --flat:#7B8A9D;
-    --line:rgba(31,49,71,.09);
-    --accent:#3F97A8;
-    --accent-soft:#DCEFF2;
-    --danger:#D63C3C;
+    --up:#D93838;
+    --down:#2563EB;
+    --flat:#806E74;
+    --line:rgba(62,26,33,.10);
+    --accent:#A32D42;
+    --accent-soft:#F9E4E7;
+    --danger:#C2253A;
     --on-danger:#FFFFFF;
-    --hero-a:#E6EFF7; --hero-b:#C9DCF0; --hero-c:#A9C6E3;
-    --hero-text:#1B2D44;
-    --hero-quiet:#40597A;
-    --hero-line:rgba(31,49,71,.12);
-    --hero-chip:rgba(255,255,255,.55);
-    --shadow:0 1px 2px rgba(31,49,71,.04), 0 6px 20px rgba(31,49,71,.05);
+    --hero-a:#FCEBEC; --hero-b:#F6D0D4; --hero-c:#EBAEB6;
+    --hero-text:#3E1A21;
+    --hero-quiet:#6E3B46;
+    --hero-line:rgba(62,26,33,.14);
+    --hero-chip:rgba(255,255,255,.58);
+    --hero-up:#96111F; --hero-down:#1740A5;
+    --shadow:0 1px 2px rgba(62,26,33,.04), 0 6px 20px rgba(62,26,33,.06);
     --suggest-bg:#FFFFFF;
   }
   @media (prefers-color-scheme: dark){
     :root{
-      --ground:#0E1621; --card:#16212E; --fill:rgba(255,255,255,.07); --fill-2:rgba(255,255,255,.12);
-      --text:#E8EEF7; --quiet:#A6B6C9; --faint:#6E8094;
-      --key:#E8EEF7; --on-key:#12202E;
-      --up:#FF7B7B; --down:#6FA0FF; --flat:#8C9DB0;
-      --line:rgba(255,255,255,.08);
-      --accent:#7FD0DC; --accent-soft:rgba(127,208,220,.15);
-      --danger:#E25A5A; --on-danger:#FFFFFF;
-      --hero-a:#2E4359; --hero-b:#213448; --hero-c:#172534;
-      --hero-text:#EAF1FA; --hero-quiet:#B3C4D8; --hero-line:rgba(255,255,255,.12);
+      --ground:#171012; --card:#24191C; --fill:rgba(255,255,255,.07); --fill-2:rgba(255,255,255,.12);
+      --text:#F5E7E9; --quiet:#C9ADB3; --faint:#9C8289;
+      --key:#F0C2CA; --on-key:#3E131C;
+      --up:#FF8A8A; --down:#8FB4FF; --flat:#A38C93;
+      --line:rgba(255,255,255,.09);
+      --accent:#F2919F; --accent-soft:rgba(242,145,159,.16);
+      --danger:#C93A4A; --on-danger:#FFFFFF;
+      --hero-a:#5B2430; --hero-b:#4A1C27; --hero-c:#35131B;
+      --hero-text:#FBE9EC; --hero-quiet:#DDB6BD; --hero-line:rgba(255,255,255,.12);
       --hero-chip:rgba(255,255,255,.10);
-      --shadow:0 1px 2px rgba(0,0,0,.3), 0 8px 22px rgba(0,0,0,.25);
-      --suggest-bg:#1B2837;
+      --hero-up:#FF9E9E; --hero-down:#9DBEFF;
+      --shadow:0 1px 2px rgba(0,0,0,.35), 0 8px 22px rgba(0,0,0,.28);
+      --suggest-bg:#2A2023;
     }
   }
   *{box-sizing:border-box}
@@ -121,7 +124,7 @@
     background:var(--card);
     border-top:1px solid var(--line);
     padding:6px 8px calc(6px + env(safe-area-inset-bottom));
-    box-shadow:0 -6px 24px rgb(15 26 39 / .07);
+    box-shadow:0 -6px 24px rgb(62 26 33 / .08);
   }
   .nav-item{
     display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
@@ -138,7 +141,7 @@
     display:inline-flex;align-items:center;gap:6px;height:50px;padding:0 20px;
     border-radius:999px;background:var(--key);color:var(--on-key);
     font-weight:700;font-size:15px;
-    box-shadow:0 8px 24px rgb(15 26 39 / .22);
+    box-shadow:0 8px 24px rgb(62 26 33 / .26);
     transition:transform 120ms ease-out;
   }
   .fab .glyph{width:20px;height:20px}
@@ -178,13 +181,13 @@
     font-size:13px;font-weight:600;color:var(--quiet);white-space:nowrap;
     transition:background 120ms ease-out,color 120ms ease-out;
   }
-  .seg button[aria-pressed="true"],.seg button.on{background:var(--card);color:var(--text);box-shadow:0 1px 4px rgb(15 26 39 / .12)}
+  .seg button[aria-pressed="true"],.seg button.on{background:var(--card);color:var(--text);box-shadow:0 1px 4px rgb(62 26 33 / .14)}
   .seg.full{display:flex;width:100%}
   .seg.full button{flex:1;padding:0 6px}
   .select{
     appearance:none;-webkit-appearance:none;
     height:42px;padding:0 34px 0 12px;border-radius:12px;border:1px solid var(--line);
-    background:var(--card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%235B6C82' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 10px center;
+    background:var(--card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%237A5660' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 10px center;
     font-size:13.5px;font-weight:600;color:var(--text);
   }
   .input,.textarea{
@@ -222,11 +225,11 @@
     background:linear-gradient(135deg,var(--hero-a) 0%,var(--hero-b) 55%,var(--hero-c) 100%);
     color:var(--hero-text);
     padding:18px 18px 16px;
-    box-shadow:0 10px 26px rgba(31,49,71,.12);
+    box-shadow:0 10px 26px rgba(62,26,33,.14);
   }
   .hero::after{
     content:"";position:absolute;right:-70px;top:-90px;width:220px;height:220px;border-radius:50%;
-    background:radial-gradient(circle,rgba(255,255,255,.38),rgba(255,255,255,0) 70%);
+    background:radial-gradient(circle,rgba(255,246,247,.45),rgba(255,246,247,0) 70%);
     pointer-events:none;
   }
   .hero-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
@@ -245,8 +248,7 @@
   .hero-amount{font-size:31px;font-weight:800;letter-spacing:-.03em;line-height:1.2;margin-top:8px}
   .hero-pnl{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap;margin-top:4px;font-size:13.5px;font-weight:700}
   .hero-pnl .lbl{color:var(--hero-quiet);font-weight:600;font-size:12.5px}
-  .hero-pnl .up{color:#C93A3A} .hero-pnl .down{color:#2459C4} .hero-pnl .flat{color:var(--hero-quiet)}
-  @media (prefers-color-scheme: dark){ .hero-pnl .up{color:#FF8A8A} .hero-pnl .down{color:#8FB4FF} }
+  .hero-pnl .up{color:var(--hero-up)} .hero-pnl .down{color:var(--hero-down)} .hero-pnl .flat{color:var(--hero-quiet)}
   .hero-grid{
     display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:14px;
   }
@@ -256,8 +258,7 @@
   .hero-cell .lbl{display:block;font-size:11.5px;font-weight:600;color:var(--hero-quiet);line-height:1.3}
   .hero-cell b{display:block;font-size:14px;font-weight:800;letter-spacing:-.01em;line-height:1.35;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .hero-cell em{font-style:normal;font-size:11.5px;font-weight:700}
-  .hero-cell .up{color:#C93A3A} .hero-cell .down{color:#2459C4} .hero-cell .flat{color:var(--hero-quiet)}
-  @media (prefers-color-scheme: dark){ .hero-cell .up{color:#FF8A8A} .hero-cell .down{color:#8FB4FF} }
+  .hero-cell .up{color:var(--hero-up)} .hero-cell .down{color:var(--hero-down)} .hero-cell .flat{color:var(--hero-quiet)}
   .hero-warn{display:block;margin-top:8px;font-size:11.5px;font-weight:600;color:var(--hero-quiet)}
 
   /* ── 홈: 필터 ─────────────────────────── */
@@ -286,9 +287,9 @@
     display:inline-flex;align-items:center;height:20px;padding:0 7px;border-radius:6px;
     font-size:10.5px;font-weight:700;letter-spacing:.01em;flex:none;
   }
-  .badge.kr{background:rgba(63,151,168,.14);color:var(--accent)}
-  .badge.us{background:rgba(123,97,201,.14);color:#7B61C9}
-  @media (prefers-color-scheme: dark){ .badge.us{color:#B9A6FF} }
+  .badge.kr{background:rgba(142,36,54,.12);color:var(--accent)}
+  .badge.us{background:rgba(176,122,58,.16);color:#94601F}
+  @media (prefers-color-scheme: dark){ .badge.us{color:#E7B477} }
   .h-ret{font-size:14px;font-weight:800;flex:none}
   .h-sub{font-size:12px;color:var(--quiet);margin-top:2px;display:flex;gap:5px;flex-wrap:wrap;align-items:center}
   .h-sub .dot{color:var(--faint)}
@@ -388,7 +389,7 @@
   /* ── 시트(바텀시트/모달) ─────────────────────────── */
   .sheet-backdrop{
     position:fixed;inset:0;z-index:80;display:flex;align-items:flex-end;justify-content:center;
-    background:rgba(15,26,39,.42);
+    background:rgba(40,14,20,.46);
   }
   .sheet{
     width:100%;max-width:520px;max-height:90vh;overflow-y:auto;overscroll-behavior:contain;
@@ -439,11 +440,11 @@
   /* ── 잠금 화면 ─────────────────────────── */
   .lock{
     position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;padding:24px;
-    background:linear-gradient(160deg,#EEF5FB 0%,#D3E4F4 55%,#B4CEE8 100%);
+    background:linear-gradient(160deg,#FDF1F2 0%,#F6D3D8 55%,#E9B4BC 100%);
   }
-  @media (prefers-color-scheme: dark){ .lock{background:linear-gradient(160deg,#152436 0%,#0F1A27 60%,#0A121B 100%)} }
+  @media (prefers-color-scheme: dark){ .lock{background:linear-gradient(160deg,#3A1820 0%,#221017 60%,#150A0D 100%)} }
   .lock-inner{display:flex;flex-direction:column;align-items:center;width:100%;max-width:316px}
-  .lock-icon{width:82px;height:82px;border-radius:24px;box-shadow:0 10px 28px rgba(31,49,71,.22)}
+  .lock-icon{width:82px;height:82px;border-radius:24px;box-shadow:0 10px 28px rgba(62,26,33,.22)}
   .lock-title{font-size:21px;font-weight:800;letter-spacing:-.02em;margin-top:16px}
   .lock-sub{font-size:13px;color:var(--quiet);margin-top:5px}
   .pin-dots{display:flex;gap:14px;margin:18px 0 20px}
@@ -454,7 +455,7 @@
   .keypad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;width:100%}
   .keypad button{
     height:62px;border-radius:18px;background:var(--card);
-    box-shadow:0 2px 8px rgba(31,49,71,.08);
+    box-shadow:0 2px 8px rgba(62,26,33,.08);
     font-size:22px;font-weight:600;color:var(--text);
     transition:transform 100ms ease-out,background 100ms ease-out;
   }
@@ -524,7 +525,7 @@
 
 <aside class="sidebar" aria-label="주 메뉴">
   <div class="brand">
-    <img src="./icons/icon-192.png?v=blue" alt="">
+    <img src="./icons/icon-192.png?v=red" alt="">
     <span>초피의 비밀 지갑</span>
   </div>
   <nav class="side-nav nav-slot" aria-label="화면 이동"></nav>
@@ -564,7 +565,7 @@
 
 <div class="lock" id="lock" hidden>
   <div class="lock-inner">
-    <img class="lock-icon" id="lockIcon" src="./icons/icon-192.png?v=blue" alt="">
+    <img class="lock-icon" id="lockIcon" src="./icons/icon-192.png?v=red" alt="">
     <h2 class="lock-title">초피의 비밀 지갑</h2>
     <p class="lock-sub" id="lockMsg">PIN 4자리를 입력해 주세요</p>
     <div class="pin-dots" id="pinDots" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
@@ -590,7 +591,7 @@
   'use strict';
 
   /* ══════════════ 기본 상수 ══════════════ */
-  var APP_VERSION = 'cs-v1';
+  var APP_VERSION = 'cs-v2';
   var TITLES = { home:'자산', stats:'통계', watch:'관심', manage:'관리' };
   var NAV = [
     { id:'home', label:'자산', icon:'wallet' },
@@ -609,7 +610,7 @@
     { id:'brk_nh', name:'NH투자증권' }
   ];
   var DEFAULT_SETTINGS = { version:1, autoRefresh:true, manualFx:false, manualRate:1330 };
-  var PALETTE = ['#3E6FA3','#4FA8B8','#7B61C9','#E08A5B','#D85C7A','#5E9E7B','#B98A3C','#8FD3D8','#A78BFA','#F2A7A7','#5B7FA8','#94A3B8'];
+  var PALETTE = ['#8E2436','#C4556A','#E395A3','#D08A3E','#7C4C7A','#5B7C8D','#B49A7A','#A8555F','#E0B37A','#8E6E9E','#6F8F7F','#C9BBAA'];
 
   function $(sel, root){ return (root || document).querySelector(sel); }
   function $all(sel, root){ return Array.prototype.slice.call((root || document).querySelectorAll(sel)); }
@@ -1190,12 +1191,12 @@
     var marketCard = '<section class="card" id="statMarketCard" aria-label="국내와 미국 비중">' +
       '<div class="card-head"><h3 class="card-title">국내 vs 미국</h3><span class="card-sub">평가금액 기준</span></div>' +
       '<div class="split-bar" role="img" aria-label="국내 ' + krPct.toFixed(1) + '%, 미국 ' + usPct.toFixed(1) + '%">' +
-        '<span style="width:' + krPct.toFixed(2) + '%;background:#3E6FA3" data-seg="KR"></span>' +
-        '<span style="width:' + usPct.toFixed(2) + '%;background:#4FA8B8" data-seg="US"></span>' +
+        '<span style="width:' + krPct.toFixed(2) + '%;background:#8E2436" data-seg="KR"></span>' +
+        '<span style="width:' + usPct.toFixed(2) + '%;background:#D08A3E" data-seg="US"></span>' +
       '</div>' +
       '<div class="split-rows">' +
-        '<div class="split-cell"><span class="lbl"><i style="background:#3E6FA3"></i>국내</span><b>' + krPct.toFixed(1) + '%</b><em>' + fmtKrw(mk.KR) + ' · ' + mkN.KR + '종목</em></div>' +
-        '<div class="split-cell"><span class="lbl"><i style="background:#4FA8B8"></i>미국</span><b>' + usPct.toFixed(1) + '%</b><em>' + fmtKrw(mk.US) + ' · ' + mkN.US + '종목</em></div>' +
+        '<div class="split-cell"><span class="lbl"><i style="background:#8E2436"></i>국내</span><b>' + krPct.toFixed(1) + '%</b><em>' + fmtKrw(mk.KR) + ' · ' + mkN.KR + '종목</em></div>' +
+        '<div class="split-cell"><span class="lbl"><i style="background:#D08A3E"></i>미국</span><b>' + usPct.toFixed(1) + '%</b><em>' + fmtKrw(mk.US) + ' · ' + mkN.US + '종목</em></div>' +
       '</div>' +
     '</section>';
 

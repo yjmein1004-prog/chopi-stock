@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""초피의 비밀 지갑 앱 아이콘 4종 생성 (파스텔 슬레이트·소프트 블루 지갑 + 상승 스파크라인)"""
+"""초피의 비밀 지갑 앱 아이콘 4종 생성 (cs-v2 — 소프트 로즈 배경 + 딥 루비·버건디 가죽 지갑 + 골드/크림 상승 스파크라인)"""
 from PIL import Image, ImageDraw, ImageFilter
 import pathlib
 
@@ -14,9 +14,9 @@ def lerp(a, b, t):
 def make_base():
     img = Image.new('RGB', (S, S))
     px = img.load()
-    c1 = (236, 245, 252)   # ECF5FC
-    c2 = (214, 230, 246)   # D6E6F6
-    c3 = (165, 197, 228)   # A5C5E4
+    c1 = (252, 235, 236)   # FCEBEC
+    c2 = (246, 208, 212)   # F6D0D4
+    c3 = (235, 174, 182)   # EBAEB6
     for y in range(S):
         for x in range(S):
             t = (x / S * 0.55 + y / S * 0.75)
@@ -25,10 +25,10 @@ def make_base():
             else:
                 col = lerp(c2, c3, (t - 0.55) / 0.45)
             px[x, y] = col
-    # soft mint glow bottom-left
+    # soft champagne-gold glow bottom-left
     glow = Image.new('RGBA', (S, S), (0, 0, 0, 0))
     gd = ImageDraw.Draw(glow)
-    gd.ellipse([-S * 0.30, S * 0.55, S * 0.55, S * 1.35], fill=(143, 211, 216, 95))
+    gd.ellipse([-S * 0.30, S * 0.55, S * 0.55, S * 1.35], fill=(247, 219, 182, 105))
     glow = glow.filter(ImageFilter.GaussianBlur(S * 0.08))
     img = Image.alpha_composite(img.convert('RGBA'), glow)
     return img
@@ -43,42 +43,58 @@ def make_icon():
     layer = Image.new('RGBA', (S, S), (0, 0, 0, 0))
     d = ImageDraw.Draw(layer)
 
-    # card peeking out of wallet
-    d.rounded_rectangle([k(318), k(262), k(672), k(440)], radius=k(44), fill=(255, 255, 255, 242))
-    d.rounded_rectangle([k(318), k(262), k(672), k(440)], radius=k(44), outline=(31, 49, 71, 28), width=k(3))
-    d.rounded_rectangle([k(366), k(320), k(520), k(342)], radius=k(11), fill=(169, 198, 227, 255))
-    d.rounded_rectangle([k(366), k(366), k(596), k(384)], radius=k(9), fill=(201, 220, 240, 255))
+    # card peeking out of wallet (cream white with rose stripes)
+    d.rounded_rectangle([k(318), k(262), k(672), k(440)], radius=k(44), fill=(255, 252, 251, 244))
+    d.rounded_rectangle([k(318), k(262), k(672), k(440)], radius=k(44), outline=(62, 26, 33, 30), width=k(3))
+    d.rounded_rectangle([k(366), k(320), k(520), k(342)], radius=k(11), fill=(233, 170, 180, 255))
+    d.rounded_rectangle([k(366), k(366), k(596), k(384)], radius=k(9), fill=(244, 210, 215, 255))
 
     # wallet body shadow
     sh = Image.new('RGBA', (S, S), (0, 0, 0, 0))
     sd = ImageDraw.Draw(sh)
-    sd.rounded_rectangle([k(256), k(372), k(768), k(760)], radius=k(96), fill=(31, 49, 71, 70))
+    sd.rounded_rectangle([k(256), k(372), k(768), k(760)], radius=k(96), fill=(62, 26, 33, 90))
     sh = sh.filter(ImageFilter.GaussianBlur(k(26)))
     img = Image.alpha_composite(img, sh)
 
-    # wallet body
-    d.rounded_rectangle([k(258), k(350), k(766), k(742)], radius=k(96), fill=(31, 49, 71, 255))
-    # upper band (lighter navy)
+    # wallet body (deep ruby / burgundy leather)
+    BODY = (118, 22, 40, 255)      # 761628
+    BAND = (150, 38, 58, 255)      # 96263A
+    d.rounded_rectangle([k(258), k(350), k(766), k(742)], radius=k(96), fill=BODY)
+    # upper band (lighter burgundy) clipped to the wallet body
     band = Image.new('RGBA', (S, S), (0, 0, 0, 0))
     bd = ImageDraw.Draw(band)
-    bd.rounded_rectangle([k(258), k(350), k(766), k(452)], radius=k(96), fill=(46, 70, 97, 255))
-    bd.rectangle([k(258), k(420), k(766), k(452)], fill=(46, 70, 97, 255))
+    bd.rounded_rectangle([k(258), k(350), k(766), k(452)], radius=k(96), fill=BAND)
+    bd.rectangle([k(258), k(420), k(766), k(452)], fill=BAND)
     mask = Image.new('L', (S, S), 0)
     md = ImageDraw.Draw(mask)
     md.rounded_rectangle([k(258), k(350), k(766), k(742)], radius=k(96), fill=255)
     layer.paste(band, (0, 0), Image.composite(band.split()[3], Image.new('L', (S, S), 0), mask))
 
-    # sparkline (mint) on wallet
+    # subtle leather edge highlight on the band
+    d.line([(k(300), k(360)), (k(724), k(360))], fill=(255, 205, 214, 46), width=k(6))
+
+    # sparkline (gold / cream) on wallet
+    GOLD = (240, 197, 116, 255)     # F0C574
+    CREAM = (255, 246, 228, 255)    # FFF6E4
     pts = [(k(318), k(672)), (k(402), k(604)), (k(464), k(634)), (k(542), k(540)), (k(622), k(494))]
-    d.line(pts, fill=(143, 211, 216, 255), width=k(28), joint='curve')
+    # soft glow behind the last point
+    lp = pts[-1]
+    gl = Image.new('RGBA', (S, S), (0, 0, 0, 0))
+    gd = ImageDraw.Draw(gl)
+    gd.ellipse([lp[0] - k(52), lp[1] - k(52), lp[0] + k(52), lp[1] + k(52)], fill=(255, 226, 170, 110))
+    gl = gl.filter(ImageFilter.GaussianBlur(k(22)))
+    img = Image.alpha_composite(img, gl)
+
+    d.line(pts, fill=GOLD, width=k(28), joint='curve')
     for i, (x, y) in enumerate(pts):
         r = k(15)
-        col = (255, 255, 255, 255) if i == len(pts) - 1 else (143, 211, 216, 255)
+        col = CREAM if i == len(pts) - 1 else GOLD
         d.ellipse([x - r, y - r, x + r, y + r], fill=col)
 
-    # clasp
-    d.rounded_rectangle([k(648), k(522), k(816), k(632)], radius=k(55), fill=(143, 211, 216, 255))
-    d.ellipse([k(742 - 24), k(577 - 24), k(742 + 24), k(577 + 24)], fill=(31, 49, 71, 255))
+    # clasp (gold) with ruby hole
+    d.rounded_rectangle([k(648), k(522), k(816), k(632)], radius=k(55), fill=(221, 168, 75, 255))
+    d.rounded_rectangle([k(648), k(522), k(816), k(536)], radius=k(7), fill=(240, 200, 122, 255))
+    d.ellipse([k(742 - 24), k(577 - 24), k(742 + 24), k(577 + 24)], fill=(110, 20, 36, 255))
 
     img = Image.alpha_composite(img, layer)
     return img.convert('RGB')

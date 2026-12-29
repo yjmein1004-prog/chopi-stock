@@ -2,7 +2,7 @@
    index.html이나 아이콘을 고친 뒤에는 아래 CACHE_VERSION을 올려 주세요 (cs-v1 → cs-v2 ...).
    /api/ (시세·검색) 요청은 절대 캐시하지 않고 항상 네트워크로 보냅니다.
    Firebase(Realtime Database) 요청도 가로채지 않습니다. */
-const CACHE_VERSION = 'cs-v1';
+const CACHE_VERSION = 'cs-v2';
 const CACHE_NAME = 'chopi-stock-' + CACHE_VERSION;
 
 /* 캐시할 파일: 지갑 본문, 매니페스트, 아이콘 */
@@ -10,10 +10,10 @@ const PRECACHE_URLS = [
   './',
   './index.html',
   './manifest.webmanifest',
-  './icons/icon-192.png?v=blue',
-  './icons/icon-512.png?v=blue',
-  './icons/apple-touch-icon.png?v=blue',
-  './icons/favicon.png?v=blue'
+  './icons/icon-192.png?v=red',
+  './icons/icon-512.png?v=red',
+  './icons/apple-touch-icon.png?v=red',
+  './icons/favicon.png?v=red'
 ];
 
 /* 설치: 필요한 파일을 미리 받아 둔다 */
