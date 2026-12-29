@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- 2026-12-29 초피의 비밀 지갑 cs-v5 (국내 시세 네이버 금융 실시간 전환 · 영숫자 6자리 국내 종목코드 · 붉은색 테마 · 열 때마다 PIN 잠금) — 국내·미국 주식 실시간 시세 PWA -->
+<!-- 2026-12-29 초피의 비밀 지갑 cs-v6 (국내·미국 주식·환율·검색 100% 네이버 금융 단일 출처 · 영숫자 6자리 국내 종목코드 · 붉은색 테마 · 열 때마다 PIN 잠금) — 국내·미국 주식 실시간 시세 PWA -->
 <html lang="ko">
 <head>
 <meta charset="utf-8">
@@ -593,7 +593,7 @@
   'use strict';
 
   /* ══════════════ 기본 상수 ══════════════ */
-  var APP_VERSION = 'cs-v5';
+  var APP_VERSION = 'cs-v6';
   var TITLES = { home:'자산', stats:'통계', watch:'관심', manage:'관리' };
   var NAV = [
     { id:'home', label:'자산', icon:'wallet' },
@@ -852,7 +852,7 @@
   function marketLabel(h){
     if(h.market === 'KR') return /\.KQ$/.test(h.symbol) ? 'KOSDAQ' : 'KOSPI';
     var q = quotes[h.symbol];
-    var map = { NMS:'NASDAQ', NGM:'NASDAQ', NCM:'NASDAQ', NYQ:'NYSE', NYS:'NYSE', PCX:'NYSE Arca', ASE:'AMEX', BTS:'BATS', KSC:'KOSPI', KOE:'KOSDAQ', OPR:'옵션', CCY:'환율' };
+    var map = { NSQ:'NASDAQ', NYS:'NYSE', AMX:'AMEX', NMS:'NASDAQ', NGM:'NASDAQ', NCM:'NASDAQ', NYQ:'NYSE', PCX:'NYSE Arca', ASE:'AMEX', BTS:'BATS', KSC:'KOSPI', KOE:'KOSDAQ', OPR:'옵션', CCY:'환율' };
     if(q && q.exchangeCode && map[q.exchangeCode]) return map[q.exchangeCode];
     return (q && q.exchange) ? q.exchange : '';
   }
@@ -870,13 +870,11 @@
     if(s === 'POST') return '애프터마켓';
     return '장마감';
   }
-  /* 시세 출처·세션 한 줄: 국내는 '네이버 · 애프터마켓 마감'(폴백 시 'Yahoo · 장 마감'), 미국은 표시하지 않는다 */
-  function quoteSourceText(q, market){
-    if(!q || !q.source) return '';
+  /* 시세 출처·세션 한 줄: 국내·미국 모두 '네이버 · 애프터마켓 마감' / '네이버 · 장 마감' 처럼 같은 형식으로 표시한다 */
+  function quoteSourceText(q){
+    if(!q || q.source !== 'naver' || typeof q.price !== 'number') return '';
     var label = q.sessionLabel || '';
-    if(q.source === 'naver') return '네이버' + (label ? ' · ' + label : '');
-    if(market === 'KR') return 'Yahoo' + (label ? ' · ' + label : '');
-    return '';
+    return '네이버' + (label ? ' · ' + label : '');
   }
 
   /* ══════════════ 동기화 상태 UI ══════════════ */
@@ -1021,26 +1019,20 @@
     var heroSrcNote = '';
     if(quotesFetchedAt){
       var anyRegular = false, anyPrePost = false, anyAfterClose = false;
-      var anyKrNaver = false, anyKrYahoo = false, anyUsYahoo = false;
+      var anyNaver = false;
       Object.keys(quotes).forEach(function(k){
         var qq = quotes[k];
-        var s = qq && qq.marketState;
+        if(!qq) return;
+        if(qq.source === 'naver' && typeof qq.price === 'number') anyNaver = true;
+        if(qq.market === 'FX') return; /* 환율(24시간 고시)은 장 상태 문구에서 뺀다 */
+        var s = qq.marketState;
         if(s === 'REGULAR') anyRegular = true;
         if(s === 'PRE' || s === 'POST') anyPrePost = true;
-        if(qq && qq.sessionLabel === '애프터마켓 마감') anyAfterClose = true;
-        if(qq && qq.source === 'naver') anyKrNaver = true;
-        else if(qq && qq.source === 'yahoo'){
-          if(qq.market === 'KR') anyKrYahoo = true;
-          else if(qq.market === 'US' || qq.market === 'FX' || qq.market === 'INDEX') anyUsYahoo = true;
-        }
+        if(qq.sessionLabel === '애프터마켓 마감') anyAfterClose = true;
       });
       var statusText = quoteLoading ? '갱신 중…' : (anyRegular ? '장중 시세' : anyPrePost ? '시간외 거래 중' : anyAfterClose ? '애프터마켓 마감' : '장마감 · 최근 체결가');
-      var srcBits = [];
-      if(anyKrNaver) srcBits.push('국내 네이버 금융');
-      if(anyKrYahoo) srcBits.push('국내 Yahoo 폴백');
-      if(anyUsYahoo) srcBits.push('미국·환율 Yahoo');
       updatedCell = '<span class="lbl">마지막 갱신</span><b>' + fmtClockKst(quotesFetchedAt) + '</b><em class="flat">' + statusText + '</em>';
-      heroSrcNote = srcBits.length ? '<div class="hero-src" id="heroSource">시세 출처 · ' + srcBits.join(' · ') + '</div>' : '';
+      heroSrcNote = anyNaver ? '<div class="hero-src" id="heroSource">시세 출처 · 네이버 금융</div>' : '';
     } else {
       updatedCell = '<span class="lbl">마지막 갱신</span><b>' + (quoteLoading ? '갱신 중…' : '—') + '</b><em class="flat">' + (quoteError ? '시세 오류' : '아직 없음') + '</em>';
     }
@@ -1356,7 +1348,7 @@
         '<button type="button" class="btn sm" data-act="fx-apply">적용</button>' +
         '<span class="hint" style="margin:0;width:100%">지금 시세 환율은 ' + liveFx + '예요.</span>' +
       '</div>' +
-      '<p class="hint" id="quoteSourceHint">국내 주식은 네이버 금융 실시간 시세(정규장 + NXT 시간외, 안 되면 Yahoo 폴백), 미국 주식과 원/달러 환율은 Yahoo Finance 공개 데이터를 써요.</p>' +
+      '<p class="hint" id="quoteSourceHint">국내 주식(정규장 + NXT 시간외), 미국 주식(프리·애프터마켓 포함), 원/달러 환율 시세는 모두 네이버 금융 공개 데이터를 기준으로 보여 줘요.</p>' +
     '</section>';
 
     var dataCard = '<section class="card m-group" id="manageData" aria-label="백업과 복원">' +
@@ -1401,7 +1393,7 @@
     el.innerHTML = '<h2 class="screen-title">관리</h2>' +
       '<div class="manage-grid">' + brokerCard + fxCard + dataCard + syncCard + lockCard + sampleCard + '</div>' +
       '<p class="m-ver" id="versionLabel">초피의 비밀 지갑 · 버전 ' + APP_VERSION + '</p>' +
-      '<p class="foot-note">시세는 국내 네이버 금융 · 미국 Yahoo Finance 공개 데이터로 보여 주며, 투자 조언이 아니에요.<br>보유 종목은 이 기기와 가족 Firebase 방에만 저장돼요.</p>';
+      '<p class="foot-note">시세는 국내·미국 주식과 원/달러 환율 모두 네이버 금융 공개 데이터를 기준으로 보여 주며, 투자 조언이 아니에요.<br>보유 종목은 이 기기와 가족 Firebase 방에만 저장돼요.</p>';
   }
 
   /* ══════════════ 토스트·확인 ══════════════ */

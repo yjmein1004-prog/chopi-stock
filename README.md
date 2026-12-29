@@ -8,27 +8,41 @@
 - PIN 잠금(4자리, `0486`) · JSON 백업/복원 · 다크 모드 · 4탭(자산·통계·관심·관리). cs-v3부터 앱을 새로 열 때마다(새 세션마다) 잠금 화면을 먼저 띄우고, 해제 표시는 `sessionStorage`(`cs_pwa_unlocked`)에만 둔다(같은 탭 새로고침은 해제 유지).
 - 테마: cs-v2 — 고급스러운 붉은색(소프트 로즈·버건디) 라이트/다크, 딥 루비 가죽 지갑 + 골드 스파크라인 아이콘.
 - cs-v4부터 국내 6자리 단축코드는 숫자+영문 대문자 혼합(예: `0011A0` → `0011A0.KQ`, `0011A0.KS`)도 허용하고 소문자는 대문자로 자동 변환한다. 미국 모드의 순수 영문 6자 티커(예: `QCSTIX`)는 막지 않는다.
-- cs-v5부터 국내 주식(`.KS`/`.KQ`) 시세는 **네이버 금융 실시간 API**(`https://m.stock.naver.com/api/stock/{code}/basic`)를 1순위로 쓰고(정규장 + NXT 프리/애프터마켓 `overMarketPriceInfo` 반영), 실패·타임아웃·차단 시 Yahoo Finance v8 chart로 종목 단위 폴백한다. 미국 주식·지수·환율(`KRW=X`)은 Yahoo Finance 그대로다. 응답에는 `source`(`'naver'`/`'yahoo'`)와 `sessionLabel`(`정규장`·`프리마켓`·`애프터마켓`·`애프터마켓 마감`·`장 마감`)이 붙는다.
+- cs-v6부터 국내 주식·미국 주식/ETF·원/달러 환율·종목 검색 **모두 네이버 금융 공개 데이터 단일 출처**로 통합했다(외부 시세 제공자 의존성 없음).
+  - 국내 주식(`.KS`/`.KQ`): `https://m.stock.naver.com/api/stock/{code}/basic` — 정규장 + NXT 프리/애프터마켓 `overMarketPriceInfo` 반영.
+  - 미국 주식/ETF: `https://m.stock.naver.com/front-api/search/autoComplete?query={sym}&target=stock`으로 정확한 `reutersCode`를 찾아(메모리 24시간 캐시, 예: `AAPL` → `AAPL.O`, `KO` → `KO`, `SCHD` → `SCHD.K`, `BRK-B` → `BRKb`) `https://api.stock.naver.com/stock/{reutersCode}/basic`(없으면 `/etf/{reutersCode}/basic`)을 조회한다. 매칭이 없으면 `.O` → `.N` → `.K` → `.A` → 무접미사 순서로 조회한다. 프리/애프터마켓 `overMarketPriceInfo`도 국내와 같은 규칙으로 반영한다.
+  - 원/달러 환율(`KRW=X`): `https://api.stock.naver.com/marketindex/exchange/FX_USDKRW` (하나은행 고시).
+  - 종목 검색: 같은 네이버 자동완성만 사용해 국내(`.KS`/`.KQ`)와 미국(티커 그대로, 참고 필드 `naverCode` = `reutersCode`) 결과를 돌려준다.
+  - 모든 시세 객체에 `source: 'naver'`와 `sessionLabel`(`정규장`·`프리마켓`·`애프터마켓`·`프리마켓 마감`·`애프터마켓 마감`·`장 마감`)이 붙는다. 실패한 종목만 `price: null, error: 'NOT_FOUND' | 'FETCH_FAILED', source: 'naver'`로 돌려주고 다른 종목·환율에는 영향이 없다.
+  - 화면: 히어로 아래 캡션 `시세 출처 · 네이버 금융`, 카드·관심 보조줄 `네이버 · 애프터마켓 마감` / `네이버 · 장 마감` / `네이버 · 프리마켓` 등 국내·미국 동일 표시.
 
 ## 구성
 
 | 파일 | 역할 |
 | --- | --- |
 | `index.html` | 앱 본체 (단일 파일, 외부 빌드 없음) |
-| `sw.js` | 서비스 워커 — `CACHE_VERSION = 'cs-v5'`, `/api/` 는 캐시하지 않고 항상 네트워크(`no-store`) |
+| `sw.js` | 서비스 워커 — `CACHE_VERSION = 'cs-v6'`, `/api/` 는 캐시하지 않고 항상 네트워크(`no-store`) |
 | `manifest.webmanifest` | PWA 매니페스트 (`초피의 비밀 지갑`, `standalone`) |
 | `icons/` | 앱 아이콘 4종 (`icon-192.png`, `icon-512.png`, `apple-touch-icon.png`, `favicon.png`) |
-| `api/quote.js` | `GET /api/quote?symbols=005930.KS,012860.KQ,0011A0.KQ,AAPL,KRW=X` — 국내(.KS/.KQ)는 네이버 금융 실시간 API 1순위 + Yahoo 폴백, 미국·환율은 Yahoo Finance v8 chart API 병렬 중계 (Vercel Serverless) |
-| `api/search.js` | `GET /api/search?q=삼성` / `q=AAPL` / `q=액스비스` — 네이버 금융 자동완성(한국어 종목명·영숫자 단축코드 보조)과 Yahoo 자동완성(v6 autocomplete, ko-KR) + 한국어 별칭 |
+| `api/quote.js` | `GET /api/quote?symbols=005930.KS,012860.KQ,0011A0.KQ,AAPL,KRW=X` — 국내·미국 주식/ETF·원/달러 환율을 네이버 금융 공개 API로 병렬 중계 (Vercel Serverless) |
+| `api/search.js` | `GET /api/search?q=삼성` / `q=AAPL` / `q=액스비스` / `q=애플` — 네이버 금융 자동완성 단일 출처 (국내 `.KS`/`.KQ` + 미국 티커) |
 
 ## API 응답 예시
 
 ```
 GET /api/quote?symbols=005930.KS,AAPL,KRW=X
-{ "ok": true, "fetchedAt": "...", "usdKrw": 1331.06,
-  "quotes": { "005930.KS": { "symbol":"005930.KS", "price":180400, "prevClose":178700, "change":1700, "changePct":0.95,
-                             "currency":"KRW", "marketState":"CLOSED", "updatedAt":"...",
-                             "source":"naver", "sessionLabel":"애프터마켓 마감" }, ... } }
+{ "ok": true, "source": "naver", "fetchedAt": "...", "usdKrw": 1331,
+  "usdKrwPrevClose": 1340, "usdKrwChangePct": -0.67, "usdUpdatedAt": "...",
+  "quotes": {
+    "005930.KS": { "symbol":"005930.KS", "name":"삼성전자", "price":180400, "prevClose":178700, "change":1700, "changePct":0.95,
+                   "currency":"KRW", "marketState":"CLOSED", "updatedAt":"...",
+                   "source":"naver", "sessionLabel":"애프터마켓 마감" },
+    "AAPL": { "symbol":"AAPL", "name":"애플", "shortName":"Apple Inc.", "price":343.6, "prevClose":343.76, "change":-0.16, "changePct":-0.05,
+              "currency":"USD", "marketState":"PRE", "updatedAt":"...", "exchange":"NASDAQ", "exchangeCode":"NSQ",
+              "source":"naver", "sessionLabel":"프리마켓" },
+    "KRW=X": { "symbol":"KRW=X", "name":"원/달러 환율", "price":1331, "prevClose":1340, "change":-9, "changePct":-0.67,
+               "currency":"KRW", "marketState":"REGULAR", "market":"FX", "exchange":"하나은행",
+               "source":"naver", "sessionLabel":"정규장" }, ... } }
 ```
 
 증권사 API 키·계좌 연동은 없다. 공개 시세만 중계하며 투자 조언이 아니다.
