@@ -1,0 +1,41 @@
+{
+  "name": "초피의 비밀 지갑",
+  "short_name": "초피의 비밀 지갑",
+  "description": "국내·미국 주식 보유 종목을 한곳에 모아 실시간 시세와 환율로 보는 초이의 지갑",
+  "lang": "ko",
+  "dir": "ltr",
+  "start_url": "./",
+  "scope": "./",
+  "id": "./",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "any",
+  "background_color": "#F3F6FA",
+  "theme_color": "#C9DCF0",
+  "icons": [
+    {
+      "src": "./icons/icon-192.png?v=blue",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-512.png?v=blue",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-192.png?v=blue",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "./icons/icon-512.png?v=blue",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

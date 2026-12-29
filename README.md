@@ -1,0 +1,42 @@
+# 초피의 비밀 지갑 (chopi-stock)
+
+국내(코스피·코스닥) + 미국 주식을 한곳에 모아 실시간 공개 시세·원/달러 환율로 보는 독립 설치형 웹앱(PWA).
+
+- 라이브: https://chopi-stock.vercel.app/
+- 보유 종목은 사용자가 직접 입력하며, HTML·저장소에는 심지 않는다. (첫 화면 빈 상태 + `샘플로 둘러보기`)
+- 데이터는 기기 `localStorage`(`cs_*`)와 가족 Firebase RTDB `chopistock/{roomKey}`(PIN `0486` 해시 파생)에만 저장한다. 기존 `chopidiary` / `chopiledger` 경로는 건드리지 않는다.
+- PIN 잠금(4자리, `0486`) · JSON 백업/복원 · 다크 모드 · 4탭(자산·통계·관심·관리).
+
+## 구성
+
+| 파일 | 역할 |
+| --- | --- |
+| `index.html` | 앱 본체 (단일 파일, 외부 빌드 없음) |
+| `sw.js` | 서비스 워커 — `CACHE_VERSION = 'cs-v1'`, `/api/` 는 캐시하지 않고 항상 네트워크(`no-store`) |
+| `manifest.webmanifest` | PWA 매니페스트 (`초피의 비밀 지갑`, `standalone`) |
+| `icons/` | 앱 아이콘 4종 (`icon-192.png`, `icon-512.png`, `apple-touch-icon.png`, `favicon.png`) |
+| `api/quote.js` | `GET /api/quote?symbols=005930.KS,012860.KQ,AAPL,KRW=X` — Yahoo Finance v8 chart API 병렬 중계 (Vercel Serverless) |
+| `api/search.js` | `GET /api/search?q=삼성` / `q=AAPL` — Yahoo 자동완성(v6 autocomplete, ko-KR) + 한국어 별칭 |
+
+## API 응답 예시
+
+```
+GET /api/quote?symbols=005930.KS,AAPL,KRW=X
+{ "ok": true, "fetchedAt": "...", "usdKrw": 1333.4,
+  "quotes": { "005930.KS": { "symbol":"005930.KS", "price":180100, "prevClose":178134, "change":1966, "changePct":1.10,
+                             "currency":"KRW", "marketState":"REGULAR", "updatedAt":"..." }, ... } }
+```
+
+증권사 API 키·계좌 연동은 없다. 공개 시세만 중계하며 투자 조언이 아니다.
+
+## Firebase RTDB 규칙
+
+기존 `chopidiary/$room`, `chopiledger/$room` 규칙은 그대로 두고 아래를 추가한다.
+
+```json
+"chopistock": { "$room": { ".read": true, ".write": true } }
+```
+
+## 검증
+
+`work/chopi-stock-tests/` — Playwright 모바일 390×844 + PC 1280×800 E2E, 가짜 Firebase 동기화 경쟁 상태 테스트, 로컬 API 모사 서버.
