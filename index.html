@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- 2026-12-29 초피의 비밀 지갑 cs-v6 (국내·미국 주식·환율·검색 100% 네이버 금융 단일 출처 · 영숫자 6자리 국내 종목코드 · 붉은색 테마 · 열 때마다 PIN 잠금) — 국내·미국 주식 실시간 시세 PWA -->
+<!-- 2026-12-30 초피의 비밀 지갑 cs-v7 (하단 3번째 탭을 메모 탭으로 교체 · 자유 메모장 · 국내·미국 주식·환율·검색 100% 네이버 금융 단일 출처 · 영숫자 6자리 국내 종목코드 · 붉은색 테마 · 열 때마다 PIN 잠금) — 국내·미국 주식 실시간 시세 PWA -->
 <html lang="ko">
 <head>
 <meta charset="utf-8">
@@ -358,16 +358,39 @@
   .sum-cell b{display:block;font-size:14.5px;font-weight:800;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .sum-cell em{font-style:normal;font-size:11.5px;font-weight:700;color:var(--quiet)}
 
-  /* ── 관심 종목 ─────────────────────────── */
-  .watch-list{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;margin-top:10px}
-  .w-card{cursor:pointer;border:1px solid var(--line);padding:14px 15px 13px}
-  .w-card:active{transform:scale(.988)}
-  .w-chg{font-size:13.5px;font-weight:800;flex:none}
-  .w-price-row{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-top:8px;flex-wrap:wrap}
-  .w-price{font-size:19px;font-weight:800;letter-spacing:-.02em}
-  .w-delta{font-size:12.5px;font-weight:700}
-  .w-memo{margin-top:8px;font-size:12.5px;color:var(--quiet);background:var(--fill);border-radius:10px;padding:7px 10px}
-  .w-memo.none{color:var(--faint);background:transparent;padding:0;font-style:italic}
+  /* ── 메모 ─────────────────────────── */
+  .memo-toolbar{display:flex;align-items:center;gap:8px}
+  .search-box.memo-search{flex:1;min-width:0}
+  .search-box.memo-search .input{padding-right:42px}
+  .search-box .memo-clear{
+    position:absolute;right:5px;top:50%;transform:translateY(-50%);
+    width:34px;height:34px;border-radius:50%;
+    display:inline-flex;align-items:center;justify-content:center;
+    background:transparent;color:var(--quiet);
+  }
+  .search-box .memo-clear:active{background:var(--fill-2)}
+  .search-box .memo-clear .glyph{position:static;left:auto;transform:none;width:16px;height:16px;color:inherit}
+  .memo-list{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;margin-top:10px}
+  .memo-card{cursor:pointer;border:1px solid var(--line);padding:13px 15px 11px;display:flex;flex-direction:column;gap:6px;transition:transform 110ms ease-out}
+  .memo-card:active{transform:scale(.988)}
+  .memo-card.pinned{border-color:rgba(142,36,54,.30)}
+  @media (prefers-color-scheme: dark){ .memo-card.pinned{border-color:rgba(242,145,159,.32)} }
+  .memo-top{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+  .memo-heading{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0;flex:1}
+  .memo-title{font-size:15.5px;font-weight:800;letter-spacing:-.01em;line-height:1.35;min-width:0;overflow-wrap:anywhere}
+  .memo-pin-chip{display:inline-flex;align-items:center;gap:3px;height:21px;padding:0 7px;border-radius:999px;background:var(--accent-soft);color:var(--accent);font-size:10.5px;font-weight:700;flex:none}
+  .memo-pin-chip .glyph{width:11px;height:11px}
+  .memo-pin-btn{width:36px;height:36px;border-radius:11px;display:inline-flex;align-items:center;justify-content:center;background:var(--fill);color:var(--faint);flex:none;transition:transform 110ms ease-out,background 120ms ease-out}
+  .memo-pin-btn .glyph{width:17px;height:17px}
+  .memo-pin-btn[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent)}
+  .memo-pin-btn:active{transform:scale(.94)}
+  .memo-body{font-size:13px;color:var(--quiet);line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+  .memo-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:3px;padding-top:8px;border-top:1px dashed var(--line)}
+  .memo-time{font-size:11.5px;color:var(--faint);font-weight:600}
+  .memo-open{font-size:11.5px;color:var(--faint);font-weight:600}
+  .memo-pin-row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;padding:10px 12px;border-radius:14px;background:var(--fill)}
+  .memo-textarea{min-height:210px;line-height:1.6;white-space:pre-wrap}
+  .memo-char{font-weight:600;color:var(--faint);font-size:11.5px}
 
   /* ── 관리 ─────────────────────────── */
   .manage-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
@@ -394,7 +417,7 @@
     background:rgba(40,14,20,.46);
   }
   .sheet{
-    width:100%;max-width:520px;max-height:90vh;overflow-y:auto;overscroll-behavior:contain;
+    width:100%;max-width:520px;max-height:90vh;max-height:90dvh;overflow-y:auto;overscroll-behavior:contain;
     background:var(--card);border-radius:22px 22px 0 0;
     padding:16px 18px calc(18px + env(safe-area-inset-bottom));
     box-shadow:0 -12px 40px rgba(0,0,0,.22);
@@ -486,7 +509,7 @@
     .bottom-nav{display:none}
     .fab{right:30px;bottom:28px}
     .holdings-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
-    .watch-list{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .memo-list{grid-template-columns:repeat(2,minmax(0,1fr))}
     .stats-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
     .stats-grid .span2{grid-column:1/-1}
     .manage-grid{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
@@ -508,7 +531,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false" style="position:absolute;width:0;height:0;overflow:hidden">
   <symbol id="glyph-wallet" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><path d="M16 12.5h4v3h-4a1.5 1.5 0 0 1 0-3z"/></symbol>
   <symbol id="glyph-pie" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5a8.5 8.5 0 1 0 8.5 8.5H12z"/><path d="M14.5 3.6a8.5 8.5 0 0 1 5.9 5.9h-5.9z"/></symbol>
-  <symbol id="glyph-star" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.6l2.55 5.2 5.75.85-4.15 4.05 1 5.7L12 16.7l-5.15 2.7 1-5.7L3.7 9.65l5.75-.85z"/></symbol>
+  <symbol id="glyph-memo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3.5" width="14" height="17" rx="2.5"/><path d="M8.5 8.5h7M8.5 12h7M8.5 15.5h4"/></symbol>
+  <symbol id="glyph-pin" viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M16 9V4h1V2H7v2h1v5c0 1.66-1.34 3-3 3v2h5.97v7l1 1 1-1v-7H19v-2c-1.66 0-3-1.34-3-3z"/></symbol>
   <symbol id="glyph-settings" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M18.4 5.6l-1.8 1.8M7.4 16.6l-1.8 1.8"/></symbol>
   <symbol id="glyph-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></symbol>
   <symbol id="glyph-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></symbol>
@@ -544,7 +568,7 @@
   <main>
     <section class="screen" id="screen-home" aria-label="자산"></section>
     <section class="screen" id="screen-stats" aria-label="통계" hidden></section>
-    <section class="screen" id="screen-watch" aria-label="관심 종목" hidden></section>
+    <section class="screen" id="screen-memo" aria-label="메모" hidden></section>
     <section class="screen" id="screen-manage" aria-label="관리" hidden></section>
   </main>
 </div>
@@ -593,17 +617,17 @@
   'use strict';
 
   /* ══════════════ 기본 상수 ══════════════ */
-  var APP_VERSION = 'cs-v6';
-  var TITLES = { home:'자산', stats:'통계', watch:'관심', manage:'관리' };
+  var APP_VERSION = 'cs-v7';
+  var TITLES = { home:'자산', stats:'통계', memo:'메모', manage:'관리' };
   var NAV = [
     { id:'home', label:'자산', icon:'wallet' },
     { id:'stats', label:'통계', icon:'pie' },
-    { id:'watch', label:'관심', icon:'star' },
+    { id:'memo', label:'메모', icon:'memo' },
     { id:'manage', label:'관리', icon:'settings' }
   ];
   var K = {
     holdings:'cs_holdings', watch:'cs_watch', brokers:'cs_brokers', settings:'cs_settings',
-    meta:'cs_meta', quotes:'cs_quotes'
+    meta:'cs_meta', quotes:'cs_quotes', memos:'cs_memos'
   };
   var DEFAULT_BROKERS = [
     { id:'brk_kiwoom', name:'키움증권' },
@@ -630,13 +654,14 @@
   function saveJSON(key, val){ try{ localStorage.setItem(key, JSON.stringify(val)); }catch(e){} }
 
   /* ══════════════ 상태 ══════════════ */
-  var holdings = [], watch = [], brokers = [], settings = cloneJSON(DEFAULT_SETTINGS), meta = null;
+  var holdings = [], watch = [], memos = [], brokers = [], settings = cloneJSON(DEFAULT_SETTINGS), meta = null;
+  /* watch 는 cs-v7에서 화면에서 뺀 레거시 데이터다. 지우거나 덮어쓰지 않고 기기 저장·동기화·백업에만 그대로 실어 둔다. */
   var quotes = {}, usdKrw = null, usdKrwPrevClose = null, usdKrwChangePct = null, usdUpdatedAt = null;
   var quotesFetchedAt = null, quoteLoading = false, quoteInFlight = false, quotePending = false, quoteError = null;
   var lastQuoteSymbolKey = '';
   var ui = {
     screen:'home', market:'all', broker:'all', sort:'value',
-    locked:true, sheetMode:null, editHoldingId:null, editWatchId:null, editingBrokerId:null,
+    locked:true, sheetMode:null, editHoldingId:null, editMemoId:null, memoPinned:false, memoQuery:'', editingBrokerId:null,
     suggest:[], confirmCb:null
   };
 
@@ -686,6 +711,29 @@
     });
     return out;
   }
+  function memoStamp(v, fallback){
+    if(typeof v === 'number' && isFinite(v) && v > 0) return v;
+    if(typeof v === 'string' && v){ var t = Date.parse(v); if(isFinite(t) && t > 0) return t; }
+    return fallback;
+  }
+  function sanitizeMemos(arr){
+    if(!Array.isArray(arr)) return [];
+    var out = [], seen = {};
+    arr.forEach(function(m){
+      if(!m || typeof m !== 'object') return;
+      var title = String(m.title == null ? '' : m.title).replace(/\s+/g, ' ').trim().slice(0, 80);
+      var body = String(m.body == null ? '' : m.body).replace(/\r\n?/g, '\n').slice(0, 20000);
+      if(!title && !body.trim()) return;
+      var id = String(m.id || uid('m'));
+      if(seen[id]) id = uid('m');
+      seen[id] = true;
+      var updated = memoStamp(m.updatedAt, 0);
+      var created = memoStamp(m.createdAt, updated || Date.now());
+      if(!updated) updated = created;
+      out.push({ id: id, title: title, body: body, pinned: !!m.pinned, createdAt: created, updatedAt: updated });
+    });
+    return out;
+  }
   function sanitizeBrokers(arr, fallback){
     var src = Array.isArray(arr) ? arr : (Array.isArray(fallback) ? fallback : cloneJSON(DEFAULT_BROKERS));
     var out = [];
@@ -710,6 +758,7 @@
   function loadState(){
     holdings = sanitizeHoldings(loadJSON(K.holdings, []));
     watch = sanitizeWatch(loadJSON(K.watch, []));
+    memos = sanitizeMemos(loadJSON(K.memos, []));
     brokers = sanitizeBrokers(loadJSON(K.brokers, null), DEFAULT_BROKERS);
     settings = sanitizeSettings(loadJSON(K.settings, null));
     meta = loadJSON(K.meta, null);
@@ -730,6 +779,7 @@
   function persist(){
     saveJSON(K.holdings, holdings);
     saveJSON(K.watch, watch);
+    saveJSON(K.memos, memos);
     saveJSON(K.brokers, brokers);
     saveJSON(K.settings, settings);
     saveJSON(K.meta, meta);
@@ -744,7 +794,6 @@
     return '기타';
   }
   function findHolding(id){ for(var i=0;i<holdings.length;i++) if(holdings[i].id === id) return holdings[i]; return null; }
-  function findWatch(id){ for(var i=0;i<watch.length;i++) if(watch[i].id === id) return watch[i]; return null; }
   function findBroker(id){ for(var i=0;i<brokers.length;i++) if(brokers[i].id === id) return brokers[i]; return null; }
 
   /* ══════════════ 계산 ══════════════ */
@@ -915,18 +964,18 @@
     }
   }
   function renderScreen(){
-    ['home','stats','watch','manage'].forEach(function(id){
+    ['home','stats','memo','manage'].forEach(function(id){
       var el = $('#screen-' + id);
       if(el) el.hidden = (ui.screen !== id);
     });
     if(ui.screen === 'home') renderHome();
     else if(ui.screen === 'stats') renderStats();
-    else if(ui.screen === 'watch') renderWatch();
+    else if(ui.screen === 'memo') renderMemo();
     else renderManage();
     var fab = $('#fab');
     if(fab){
-      if(ui.screen === 'home'){ fab.hidden = false; $('#fabLabel').textContent = '종목'; }
-      else if(ui.screen === 'watch'){ fab.hidden = false; $('#fabLabel').textContent = '관심'; }
+      if(ui.screen === 'home'){ fab.hidden = false; $('#fabLabel').textContent = '종목'; fab.setAttribute('aria-label', '종목 추가'); }
+      else if(ui.screen === 'memo'){ fab.hidden = false; $('#fabLabel').textContent = '메모'; fab.setAttribute('aria-label', '메모 추가'); }
       else fab.hidden = true;
     }
   }
@@ -940,7 +989,7 @@
   /* ══════════════ 시세 ══════════════ */
   function trackedSymbols(){
     var seen = {}, out = [];
-    holdings.concat(watch).forEach(function(x){
+    holdings.forEach(function(x){
       if(x.symbol && !seen[x.symbol]){ seen[x.symbol] = true; out.push(x.symbol); }
     });
     return out;
@@ -988,7 +1037,7 @@
         quoteInFlight = false;
         quoteLoading = false;
         $all('.hero-refresh').forEach(function(b){ b.classList.remove('spin'); });
-        renderScreen();
+        if(ui.screen !== 'memo') renderScreen();
         if(quotePending){ quotePending = false; refreshQuotes(true); }
       });
   }
@@ -1083,7 +1132,7 @@
       '<button type="button" class="chip' + (ui.broker === '' ? ' on' : '') + '" data-act="broker-filter" data-v="">기타</button>' +
       '</div>';
 
-    var hasSample = holdings.some(function(h){ return h.sample; }) || watch.some(function(w){ return w.sample; });
+    var hasSample = holdings.some(function(h){ return h.sample; });
     var banner = hasSample
       ? '<div class="sample-banner" id="sampleBanner"><span>샘플 종목으로 둘러보는 중이에요</span><button type="button" data-act="sample-clear">샘플 지우기</button></div>'
       : '';
@@ -1266,50 +1315,109 @@
       '<div class="stats-grid">' + donutCard + marketCard + brokerCard + summaryCard + '</div>';
   }
 
-  /* ══════════════ 관심 종목 ══════════════ */
-  function renderWatch(){
-    var el = $('#screen-watch');
-    if(!el) return;
-    var up = 0, down = 0, flatN = 0;
-    watch.forEach(function(w){
-      var q = quotes[w.symbol];
-      var c = q && typeof q.changePct === 'number' ? q.changePct : null;
-      if(c == null) return;
-      if(c > 0) up++; else if(c < 0) down++; else flatN++;
+  /* ══════════════ 메모 ══════════════ */
+  function findMemo(id){ for(var i=0;i<memos.length;i++) if(memos[i].id === id) return memos[i]; return null; }
+  function sortedMemos(){
+    return memos.slice().sort(function(a,b){
+      if(!!a.pinned !== !!b.pinned) return a.pinned ? -1 : 1;
+      if((b.updatedAt || 0) !== (a.updatedAt || 0)) return (b.updatedAt || 0) - (a.updatedAt || 0);
+      return (b.createdAt || 0) - (a.createdAt || 0);
     });
-    var head = '<h2 class="screen-title">관심 종목</h2>' +
-      '<p class="cap" id="watchSummary" style="margin:-4px 2px 4px">' + (watch.length ? ('관심 ' + watch.length + '종목 · 상승 ' + up + ' · 하락 ' + down + (flatN ? ' · 보합 ' + flatN : '')) : '실시간 시세만 모아 보는 워치리스트예요.') + '</p>';
-    if(!watch.length){
-      el.innerHTML = head +
-        '<div class="card empty" id="watchEmpty"><span class="empty-pic"><svg class="glyph" aria-hidden="true"><use href="#glyph-star"></use></svg></span>' +
-        '<h3>관심 종목이 없어요</h3><p>사고 싶은 종목, 지켜보는 종목을 담아 두면 실시간 시세를 한곳에서 볼 수 있어요.</p>' +
-        '<div class="empty-actions"><button type="button" class="btn primary" data-act="add-watch"><svg class="glyph" aria-hidden="true"><use href="#glyph-plus"></use></svg>관심 종목 추가</button>' +
-        '<button type="button" class="btn" data-act="sample-add-watch">샘플 관심 종목</button></div></div>';
+  }
+  function fmtMemoTime(ms){
+    if(!ms) return '';
+    var d = new Date(ms); if(isNaN(d.getTime())) return '';
+    try{
+      var parts = new Intl.DateTimeFormat('ko-KR', { year:'numeric', month:'2-digit', day:'2-digit', hour:'2-digit', minute:'2-digit', hour12:false, timeZone:'Asia/Seoul' }).formatToParts(d);
+      var o = {}; parts.forEach(function(p){ o[p.type] = p.value; });
+      var nowParts = new Intl.DateTimeFormat('ko-KR', { year:'numeric', month:'2-digit', day:'2-digit', timeZone:'Asia/Seoul' }).formatToParts(new Date());
+      var n = {}; nowParts.forEach(function(p){ n[p.type] = p.value; });
+      var hh = o.hour === '24' ? '00' : o.hour;
+      if(o.year === n.year && o.month === n.month && o.day === n.day) return hh + ':' + o.minute;
+      if(o.year === n.year) return o.month + '.' + o.day + ' ' + hh + ':' + o.minute;
+      return o.year + '. ' + o.month + '.' + o.day + ' ' + hh + ':' + o.minute;
+    }catch(e){ return fmtDateTimeKst(ms); }
+  }
+  function memoFirstLine(body){
+    var lines = String(body || '').split('\n');
+    for(var i=0;i<lines.length;i++){ var s = lines[i].trim(); if(s) return s; }
+    return '';
+  }
+  /* 제목이 비어 있으면 본문 첫 줄을 제목처럼 쓰고, 미리보기에서는 그 줄을 뺀다 */
+  function memoPreviewText(m){
+    var body = String(m.body || '');
+    if(!m.title){
+      var lines = body.split('\n'), skipped = false, out = [];
+      for(var i=0;i<lines.length;i++){
+        if(!skipped && lines[i].trim()){ skipped = true; continue; }
+        out.push(lines[i]);
+      }
+      body = out.join('\n');
+    }
+    return body.replace(/^\s*\n/, '').trim();
+  }
+  function memoCardHtml(m){
+    var titleText = m.title || memoFirstLine(m.body) || '제목 없음';
+    var preview = memoPreviewText(m);
+    var edited = m.updatedAt && m.createdAt && m.updatedAt !== m.createdAt;
+    var pinBtn = '<button type="button" class="memo-pin-btn" data-act="memo-pin" data-id="' + esc(m.id) + '" aria-pressed="' + (m.pinned ? 'true' : 'false') + '" aria-label="' + (m.pinned ? '고정 풀기' : '상단 고정') + '"><svg class="glyph" aria-hidden="true"><use href="#glyph-pin"></use></svg></button>';
+    return '<article class="card memo-card' + (m.pinned ? ' pinned' : '') + '" data-act="edit-memo" data-id="' + esc(m.id) + '" role="button" tabindex="0" aria-label="' + esc(titleText) + ' 메모 수정">' +
+      '<div class="memo-top">' +
+        '<div class="memo-heading">' +
+          (m.pinned ? '<span class="memo-pin-chip"><svg class="glyph" aria-hidden="true"><use href="#glyph-pin"></use></svg>고정</span>' : '') +
+          '<h3 class="memo-title">' + esc(titleText) + '</h3>' +
+        '</div>' +
+        pinBtn +
+      '</div>' +
+      (preview ? '<p class="memo-body">' + esc(preview) + '</p>' : '') +
+      '<div class="memo-foot"><span class="memo-time">' + esc(fmtMemoTime(m.updatedAt) + (edited ? ' 수정' : '')) + '</span><span class="memo-open">눌러서 보기</span></div>' +
+    '</article>';
+  }
+  function renderMemo(){
+    var el = $('#screen-memo');
+    if(!el) return;
+    var q = String(ui.memoQuery || '');
+    el.innerHTML = '<h2 class="screen-title">메모</h2>' +
+      '<div class="memo-toolbar"><div class="search-box memo-search">' +
+        '<svg class="glyph" aria-hidden="true"><use href="#glyph-search"></use></svg>' +
+        '<input class="input" id="memoSearch" type="text" inputmode="search" enterkeyhint="search" autocomplete="off" placeholder="제목·내용 검색" aria-label="메모 검색" value="' + esc(q) + '">' +
+        '<button type="button" class="memo-clear" id="memoSearchClear" data-act="memo-search-clear" aria-label="검색어 지우기"' + (q ? '' : ' hidden') + '><svg class="glyph" aria-hidden="true"><use href="#glyph-x"></use></svg></button>' +
+      '</div></div>' +
+      '<p class="cap" id="memoSummary" style="margin:8px 2px 0"></p>' +
+      '<div id="memoListWrap"></div>';
+    renderMemoList();
+  }
+  function renderMemoList(){
+    var wrap = $('#memoListWrap');
+    if(!wrap) return;
+    var q = String(ui.memoQuery || '').trim().toLowerCase();
+    var all = sortedMemos();
+    var pinnedN = all.filter(function(m){ return m.pinned; }).length;
+    var list = q ? all.filter(function(m){
+      return (m.title || '').toLowerCase().indexOf(q) !== -1 || (m.body || '').toLowerCase().indexOf(q) !== -1;
+    }) : all;
+    var sum = $('#memoSummary');
+    if(sum){
+      sum.textContent = !all.length ? '자유롭게 적어 두는 메모장이에요.'
+        : q ? ('검색 결과 ' + list.length + '개 · 전체 ' + all.length + '개')
+        : ('메모 ' + all.length + '개' + (pinnedN ? ' · 고정 ' + pinnedN + '개' : ''));
+    }
+    if(!all.length){
+      wrap.innerHTML = '<div class="card empty" id="memoEmpty">' +
+        '<span class="empty-pic"><svg class="glyph" aria-hidden="true"><use href="#glyph-memo"></use></svg></span>' +
+        '<h3>아직 메모가 없어요</h3>' +
+        '<p>생각나는 대로, 기억해 둘 것을 자유롭게 적어 두세요. 제목은 비워도 괜찮아요.</p>' +
+        '<div class="empty-actions"><button type="button" class="btn primary" data-act="add-memo"><svg class="glyph" aria-hidden="true"><use href="#glyph-plus"></use></svg>메모 쓰기</button></div></div>';
       return;
     }
-    var cards = watch.map(function(w){
-      var q = quotes[w.symbol] || null;
-      var price = q && typeof q.price === 'number' ? q.price : null;
-      var chg = q && typeof q.changePct === 'number' ? q.changePct : null;
-      var chgAmt = q && typeof q.change === 'number' ? q.change : null;
-      var cur = w.currency || (w.market === 'KR' ? 'KRW' : 'USD');
-      var priceHtml = price != null ? fmtPrice(price, cur) : '<span class="h-wait">' + (quoteLoading ? '시세 불러오는 중…' : '시세 대기') + '</span>';
-      var deltaHtml = '';
-      if(price != null){
-        deltaHtml = '<span class="w-delta ' + signClass(chg) + '">' + arrow(chg) + fmtSignedPrice(chgAmt, cur) + ' (' + fmtPct(chg) + ')</span>';
-      }
-      var chgHtml = chg != null ? '<span class="w-chg ' + signClass(chg) + '">' + arrow(chg) + fmtPct(chg) + '</span>' : '<span class="w-chg flat">—</span>';
-      var exch = marketLabel(w);
-      var wSrc = quoteSourceText(q, w.market);
-      var sub = esc(w.symbol) + (exch ? ' <span class="dot">·</span> ' + esc(exch) : '') + (q && q.updatedAt ? ' <span class="dot">·</span> ' + fmtDateTimeKst(q.updatedAt) + ' 기준' : '') + (wSrc ? ' <span class="dot">·</span> ' + esc(wSrc) : '');
-      return '<article class="card w-card" data-act="edit-watch" data-id="' + esc(w.id) + '" role="button" tabindex="0" aria-label="' + esc(w.name) + ' 수정">' +
-        '<div class="h-head"><div class="h-title"><span class="h-name">' + esc(w.name) + '</span>' + marketBadge(w) + '</div>' + chgHtml + '</div>' +
-        '<div class="h-sub">' + sub + '</div>' +
-        '<div class="w-price-row"><b class="w-price">' + priceHtml + '</b>' + deltaHtml + '</div>' +
-        (w.memo ? '<p class="w-memo">' + esc(w.memo) + '</p>' : '<p class="w-memo none">메모 없음</p>') +
-      '</article>';
-    }).join('');
-    el.innerHTML = head + '<div class="watch-list" id="watchList">' + cards + '</div>';
+    if(!list.length){
+      wrap.innerHTML = '<div class="card empty" id="memoNoResult">' +
+        '<span class="empty-pic"><svg class="glyph" aria-hidden="true"><use href="#glyph-search"></use></svg></span>' +
+        '<h3>검색 결과가 없어요</h3><p>"' + esc(String(ui.memoQuery || '').trim()) + '"에 맞는 메모를 찾지 못했어요.</p>' +
+        '<div class="empty-actions"><button type="button" class="btn" data-act="memo-search-clear">검색어 지우기</button></div></div>';
+      return;
+    }
+    wrap.innerHTML = '<div class="memo-list" id="memoList">' + list.map(memoCardHtml).join('') + '</div>';
   }
 
   /* ══════════════ 관리 ══════════════ */
@@ -1357,7 +1465,7 @@
         '<button type="button" class="btn" data-act="backup-export"><svg class="glyph" aria-hidden="true"><use href="#glyph-download"></use></svg>JSON 백업</button>' +
         '<button type="button" class="btn" data-act="backup-import"><svg class="glyph" aria-hidden="true"><use href="#glyph-upload"></use></svg>JSON 복원</button>' +
       '</div>' +
-      '<p class="hint">보유 종목·관심 종목·증권사·설정을 JSON 파일 하나로 저장하고 다시 불러올 수 있어요.</p>' +
+      '<p class="hint">보유 종목·메모·증권사·설정을 JSON 파일 하나로 저장하고 다시 불러올 수 있어요.</p>' +
     '</section>';
 
     var roomLabel = pwaRoom ? (pwaRoom.slice(0, 8) + '…') : '아직 연결 전';
@@ -1432,11 +1540,11 @@
   }
   function closeSheet(){
     $('#sheetBackdrop').hidden = true;
-    ui.sheetMode = null; ui.editHoldingId = null; ui.editWatchId = null; ui.editingBrokerId = null; ui.suggest = [];
+    ui.sheetMode = null; ui.editHoldingId = null; ui.editMemoId = null; ui.memoPinned = false; ui.editingBrokerId = null; ui.suggest = [];
     if($('#confirmBackdrop').hidden) document.body.classList.remove('sheet-open');
   }
 
-  /* ══════════════ 종목 폼 (보유·관심 공용) ══════════════ */
+  /* ══════════════ 종목 폼 (보유 종목) ══════════════ */
   function brokerOptions(selected){
     var html = brokers.map(function(b){
       return '<option value="' + esc(b.id) + '"' + (b.id === selected ? ' selected' : '') + '>' + esc(b.name) + '</option>';
@@ -1537,33 +1645,31 @@
     updateSymbolPreview('h');
   }
 
-  function openWatchSheet(id){
-    var w = id ? findWatch(id) : null;
-    ui.sheetMode = 'watch';
-    ui.editWatchId = w ? w.id : null;
-    var mode = 'KOSPI';
-    if(w){ mode = w.market === 'US' ? 'US' : (/\.KQ$/.test(w.symbol) ? 'KOSDAQ' : 'KOSPI'); }
-    var html = '<div class="sheet-head"><h3 class="sheet-title">' + (w ? '관심 종목 수정' : '관심 종목 추가') + '</h3>' +
+  function openMemoSheet(id){
+    var m = id ? findMemo(id) : null;
+    ui.sheetMode = 'memo';
+    ui.editMemoId = m ? m.id : null;
+    ui.memoPinned = m ? !!m.pinned : false;
+    var html = '<div class="sheet-head"><h3 class="sheet-title">' + (m ? '메모 수정' : '새 메모') + '</h3>' +
       '<button type="button" class="icon-btn" data-act="close-sheet" aria-label="닫기"><svg class="glyph" aria-hidden="true"><use href="#glyph-x"></use></svg></button></div>' +
-      '<div class="sheet-body" data-form="w">' +
-      (w ? '' :
-        '<div class="field"><label for="wSearch">종목 찾기</label>' +
-        '<div class="search-box"><svg class="glyph" aria-hidden="true"><use href="#glyph-search"></use></svg>' +
-        '<input class="input" id="wSearch" type="search" placeholder="종목명·코드·티커 (예: 카카오, TSLA)" autocomplete="off"></div>' +
-        '<div class="suggest" id="wSuggest" hidden></div>' +
-        '<p class="hint">검색 결과를 고르면 아래 칸이 저절로 채워져요. 직접 입력해도 괜찮아요.</p></div>') +
-      '<div class="field"><label for="wName">종목 이름</label><input class="input" id="wName" type="text" maxlength="24" value="' + esc(w ? w.name : '') + '" placeholder="예: 카카오" autocomplete="off"></div>' +
-      '<div class="field"><label for="wSymbol">종목코드 · 티커</label><input class="input mono" id="wSymbol" type="text" maxlength="24" value="' + esc(w ? w.symbol : '') + '" placeholder="예: 035720.KS, 0011A0.KQ 또는 TSLA" autocomplete="off" autocapitalize="characters" spellcheck="false"><p class="hint" id="wSymbolPreview"></p></div>' +
-      '<div class="field"><label>시장</label>' + marketFormHtml('w', mode) + '</div>' +
-      '<div class="field"><label for="wMemo">메모 <span class="unit">(선택)</span></label><input class="input" id="wMemo" type="text" maxlength="60" value="' + esc(w ? w.memo : '') + '" placeholder="예: 3만원대 오면 살까" autocomplete="off"></div>' +
-      '<p class="inline-err" id="wErr" hidden></p>' +
+      '<div class="sheet-body" data-form="m">' +
+      '<div class="field"><label for="memoTitle">제목 <span class="unit">(선택 · 최대 80자)</span></label>' +
+      '<input class="input" id="memoTitle" type="text" maxlength="80" value="' + esc(m ? m.title : '') + '" placeholder="제목 (비워도 괜찮아요)" autocomplete="off"></div>' +
+      '<div class="field"><label for="memoBody">내용 <span class="unit memo-char" id="memoBodyCount">' + (m ? m.body.length : 0).toLocaleString('ko-KR') + ' / 20,000자</span></label>' +
+      '<textarea class="textarea memo-textarea" id="memoBody" rows="8" maxlength="20000" placeholder="자유롭게 적어 주세요. 줄바꿈도 그대로 남아요.">' + esc(m ? m.body : '') + '</textarea></div>' +
+      '<div class="memo-pin-row"><div><div class="m-label">상단 고정</div><div class="m-desc">메모 목록 맨 위에 붙여 둬요</div></div>' +
+      '<button type="button" class="switch" id="memoPinSwitch" role="switch" aria-checked="' + (ui.memoPinned ? 'true' : 'false') + '" data-act="memo-pin-toggle" aria-label="상단 고정"><span></span></button></div>' +
+      '<p class="inline-err" id="mErr" hidden></p>' +
       '</div>' +
       '<div class="sheet-foot">' +
-        (w ? '<button type="button" class="btn ghost-danger" data-act="delete-watch" data-id="' + esc(w.id) + '">삭제</button>' : '') +
-        '<button type="button" class="btn primary" data-act="save-watch">' + (w ? '수정 저장' : '추가하기') + '</button>' +
+      (m ? '<button type="button" class="btn ghost-danger" data-act="delete-memo" data-id="' + esc(m.id) + '">삭제</button>' : '') +
+      '<button type="button" class="btn primary" data-act="save-memo">' + (m ? '수정 저장' : '저장') + '</button>' +
       '</div>';
     openSheet(html);
-    updateSymbolPreview('w');
+    setTimeout(function(){
+      var f = $(m ? '#memoBody' : '#memoTitle');
+      if(f){ try { f.focus(); if(m && f.setSelectionRange) f.setSelectionRange(f.value.length, f.value.length); } catch(e){} }
+    }, 60);
   }
 
   function openBrokerSheet(id){
@@ -1625,30 +1731,28 @@
     refreshQuotes(true);
   }
 
-  function saveWatch(){
-    var name = ($('#wName').value || '').trim();
-    var rawSymbol = ($('#wSymbol').value || '').trim();
-    var mode = readMarketMode('w');
-    var memo = ($('#wMemo').value || '').trim().slice(0, 60);
-    if(!name){ formErr('#wErr', '종목 이름을 입력해 주세요.'); return; }
-    var sym = normalizeSymbol(rawSymbol, mode);
-    if(sym.error){ formErr('#wErr', sym.error); return; }
-    formErr('#wErr', '');
-    if(ui.editWatchId){
-      var w = findWatch(ui.editWatchId);
-      if(!w){ closeSheet(); return; }
-      w.name = name.slice(0, 40); w.symbol = sym.symbol; w.market = sym.market; w.currency = sym.currency; w.memo = memo;
-      toast('관심 종목을 수정했어요');
+  function saveMemo(){
+    var titleEl = $('#memoTitle'), bodyEl = $('#memoBody');
+    if(!titleEl || !bodyEl) return;
+    var title = String(titleEl.value || '').replace(/\s+/g, ' ').trim().slice(0, 80);
+    var body = String(bodyEl.value || '').replace(/\r\n?/g, '\n').replace(/[ \t]+$/gm, '').trim();
+    if(body.length > 20000) body = body.slice(0, 20000);
+    if(!title && !body){ formErr('#mErr', '제목이나 내용을 한 줄이라도 적어 주세요.'); return; }
+    formErr('#mErr', '');
+    var now = Date.now();
+    if(ui.editMemoId){
+      var m = findMemo(ui.editMemoId);
+      if(!m){ closeSheet(); return; }
+      if(m.title === title && m.body === body && !!m.pinned === !!ui.memoPinned){ toast('바뀐 내용이 없어요'); closeSheet(); return; }
+      m.title = title; m.body = body; m.pinned = !!ui.memoPinned; m.updatedAt = now;
+      toast('메모를 수정했어요');
     } else {
-      var dup = watch.some(function(x){ return x.symbol === sym.symbol; });
-      if(dup){ formErr('#wErr', '이미 관심 목록에 있는 종목이에요.'); return; }
-      watch.push({ id: uid('w'), name: name.slice(0, 40), symbol: sym.symbol, market: sym.market, currency: sym.currency, memo: memo, sample: false });
-      toast('관심 종목을 추가했어요');
+      memos.push({ id: uid('m'), title: title, body: body, pinned: !!ui.memoPinned, createdAt: now, updatedAt: now });
+      toast('메모를 저장했어요');
     }
     closeSheet();
     saveLocal(true);
     renderAll();
-    refreshQuotes(true);
   }
 
   function saveBroker(){
@@ -1682,25 +1786,14 @@
       { id:'smp_h4', name:'엔비디아', symbol:'NVDA', market:'US', currency:'USD', qty:0.35, avgPrice:150, broker:sampleBroker('brk_toss'), memo:'', sample:true }
     ];
   }
-  function sampleWatch(){
-    return [
-      { id:'smp_w1', name:'카카오', symbol:'035720.KS', market:'KR', currency:'KRW', memo:'3만원대 다시 오면 볼까', sample:true },
-      { id:'smp_w2', name:'테슬라', symbol:'TSLA', market:'US', currency:'USD', memo:'', sample:true }
-    ];
-  }
-  function addSample(onlyWatch){
+  function addSample(){
     var added = 0;
-    if(!onlyWatch){
-      sampleHoldings().forEach(function(s){
-        if(!holdings.some(function(h){ return h.symbol === s.symbol; })){ holdings.push(s); added++; }
-      });
-    }
-    sampleWatch().forEach(function(s){
-      if(!watch.some(function(w){ return w.symbol === s.symbol; })){ watch.push(s); added++; }
+    sampleHoldings().forEach(function(s){
+      if(!holdings.some(function(h){ return h.symbol === s.symbol; })){ holdings.push(s); added++; }
     });
     if(added){
       saveLocal(true); renderAll(); refreshQuotes(true);
-      toast(onlyWatch ? '샘플 관심 종목을 담았어요' : '샘플 종목으로 둘러보는 중이에요');
+      toast('샘플 종목으로 둘러보는 중이에요');
     } else {
       toast('이미 샘플 종목이 있어요');
     }
@@ -1708,6 +1801,7 @@
   function clearSample(){
     var before = holdings.length + watch.length;
     holdings = holdings.filter(function(h){ return !h.sample; });
+    /* 레거시 watch 안에 남아 있을 수 있는 샘플 항목만 정리하고, 사용자가 담아 둔 watch 는 그대로 둔다 */
     watch = watch.filter(function(w){ return !w.sample; });
     if(holdings.length + watch.length === before){ toast('지울 샘플이 없어요'); return; }
     saveLocal(true); renderAll();
@@ -1720,6 +1814,7 @@
     var data = {};
     data[K.holdings] = JSON.stringify(holdings);
     data[K.watch] = JSON.stringify(watch);
+    data[K.memos] = JSON.stringify(memos);
     data[K.brokers] = JSON.stringify(brokers);
     data[K.settings] = JSON.stringify(settings);
     data[K.meta] = JSON.stringify(meta);
@@ -1740,7 +1835,7 @@
       if(!obj || obj.app !== 'chopistock' || !obj.data || typeof obj.data !== 'object'){
         return showNotice('백업 파일을 읽을 수 없어요', '초피의 비밀 지갑에서 내보낸 JSON 파일을 골라 주세요.');
       }
-      var nextHoldings = [], nextWatch = [], nextBrokers = null, nextSettings = null;
+      var nextHoldings = [], nextWatch = [], nextMemos = null, nextBrokers = null, nextSettings = null;
       try{
         if(obj.data[K.holdings] != null){
           var hv = typeof obj.data[K.holdings] === 'string' ? JSON.parse(obj.data[K.holdings]) : obj.data[K.holdings];
@@ -1749,6 +1844,10 @@
         if(obj.data[K.watch] != null){
           var wv = typeof obj.data[K.watch] === 'string' ? JSON.parse(obj.data[K.watch]) : obj.data[K.watch];
           nextWatch = sanitizeWatch(wv);
+        }
+        if(obj.data[K.memos] != null){
+          var mv = typeof obj.data[K.memos] === 'string' ? JSON.parse(obj.data[K.memos]) : obj.data[K.memos];
+          nextMemos = sanitizeMemos(mv);
         }
         if(obj.data[K.brokers] != null){
           var bv = typeof obj.data[K.brokers] === 'string' ? JSON.parse(obj.data[K.brokers]) : obj.data[K.brokers];
@@ -1761,9 +1860,10 @@
       }catch(e){ return showNotice('백업 파일을 읽을 수 없어요', '파일 내용이 손상됐어요.'); }
       showConfirm({
         title:'백업을 복원할까요?',
-        message:'지금 지갑 내용이 이 백업 파일의 내용으로 바뀌어요. (보유 ' + nextHoldings.length + '종목 · 관심 ' + nextWatch.length + '종목)',
+        message:'지금 지갑 내용이 이 백업 파일의 내용으로 바뀌어요. (보유 ' + nextHoldings.length + '종목 · 메모 ' + (nextMemos ? nextMemos.length : memos.length) + '개)',
         confirmLabel:'복원', onConfirm: function(){
           holdings = nextHoldings; watch = nextWatch;
+          if(nextMemos) memos = nextMemos; /* 옛 백업 파일에 메모가 없으면 지금 메모를 그대로 둔다 */
           if(nextBrokers) brokers = nextBrokers;
           if(nextSettings) settings = nextSettings;
           saveLocal(true); renderAll(); refreshQuotes(true);
@@ -1982,7 +2082,7 @@
     var stamp = Date.now();
     if (stamp <= lastPushAt) stamp = lastPushAt + 1;
     if (stamp <= lastRemoteAt) stamp = lastRemoteAt + 1;
-    return { v:1, app:'chopistock', holdings:holdings, watch:watch, brokers:brokers, settings:settings, meta:meta, updatedAt:stamp };
+    return { v:1, app:'chopistock', holdings:holdings, watch:watch, memos:memos, brokers:brokers, settings:settings, meta:meta, updatedAt:stamp };
   }
   function normalizeRemote(val){
     var v = (val && typeof val === 'object') ? val : {};
@@ -1991,17 +2091,21 @@
       watch: sanitizeWatch(v.watch),
       brokers: sanitizeBrokers(v.brokers, null),
       settings: sanitizeSettings(v.settings),
-      meta: (v.meta && typeof v.meta === 'object' && !Array.isArray(v.meta)) ? v.meta : meta
+      meta: (v.meta && typeof v.meta === 'object' && !Array.isArray(v.meta)) ? v.meta : meta,
+      /* cs-v6 이하 원격에는 memos가 없다 — 그때는 null 로 두어 이 기기의 메모를 지우지 않는다 */
+      memos: Array.isArray(v.memos) ? sanitizeMemos(v.memos) : null
     };
   }
   function localSnapshot(){
-    return { holdings: holdings, watch: watch, brokers: brokers, settings: settings, meta: meta };
+    return { holdings: holdings, watch: watch, brokers: brokers, settings: settings, meta: meta, memos: memos };
   }
   function applyRemote(val){
     var r = normalizeRemote(val);
     var l = localSnapshot();
-    if (JSON.stringify(r) === JSON.stringify(l)) return false;
+    var cmp = { holdings: r.holdings, watch: r.watch, brokers: r.brokers, settings: r.settings, meta: r.meta, memos: r.memos == null ? l.memos : r.memos };
+    if (JSON.stringify(cmp) === JSON.stringify(l)) return false;
     holdings = r.holdings; watch = r.watch; brokers = r.brokers; settings = r.settings; meta = r.meta || meta;
+    if (r.memos != null) memos = r.memos;
     persist();
     return true;
   }
@@ -2013,7 +2117,7 @@
     }
     if (syncDirty || syncInFlight) return; /* 아직 안 올렸거나 올리는 중인 내 변경이 더 새롭다 — flush가 올린다 */
     if (ru && ru < lastPushAt) return; /* 내가 저장한 값보다 옛 원격값이면 무시 */
-    if (val && typeof val === 'object' && (val.v || val.holdings || val.watch || val.brokers || val.settings || val.app === 'chopistock')) {
+    if (val && typeof val === 'object' && (val.v || val.holdings || val.watch || val.memos || val.brokers || val.settings || val.app === 'chopistock')) {
       var beforeKey = symbolKey(trackedSymbols());
       var changed = applyRemote(val);
       if (ru) lastRemoteAt = Math.max(lastRemoteAt, ru);
@@ -2149,7 +2253,7 @@
         .then(function (r) { return r.json(); })
         .then(function (j) {
           if (seq !== searchSeq) return;
-          if (ui.sheetMode !== 'holding' && ui.sheetMode !== 'watch') return;
+          if (ui.sheetMode !== 'holding') return;
           if (!document.body.contains(box)) return;
           if (!j || !j.ok || !j.results || !j.results.length) {
             box.innerHTML = '<div class="suggest-msg">검색 결과가 없어요. 직접 입력해도 괜찮아요.</div>';
@@ -2193,13 +2297,33 @@
     if (act === 'reset-filter') { ui.market = 'all'; ui.broker = 'all'; renderScreen(); return; }
     if (act === 'broker-filter') { ui.broker = t.getAttribute('data-v'); if (ui.broker == null) ui.broker = 'all'; renderScreen(); return; }
     if (act === 'fab') {
-      if (ui.screen === 'watch') openWatchSheet(null); else openHoldingSheet(null);
+      if (ui.screen === 'memo') openMemoSheet(null); else openHoldingSheet(null);
       return;
     }
     if (act === 'add-holding') { openHoldingSheet(null); return; }
     if (act === 'edit-holding') { var hid = t.getAttribute('data-id'); if (hid) openHoldingSheet(hid); return; }
-    if (act === 'add-watch') { openWatchSheet(null); return; }
-    if (act === 'edit-watch') { var wid = t.getAttribute('data-id'); if (wid) openWatchSheet(wid); return; }
+    if (act === 'add-memo') { openMemoSheet(null); return; }
+    if (act === 'edit-memo') { var meid = t.getAttribute('data-id'); if (meid) openMemoSheet(meid); return; }
+    if (act === 'memo-pin') {
+      var pmo = findMemo(t.getAttribute('data-id'));
+      if (!pmo) return;
+      pmo.pinned = !pmo.pinned;
+      saveLocal(true); renderScreen();
+      toast(pmo.pinned ? '맨 위에 고정했어요' : '고정을 풀었어요');
+      return;
+    }
+    if (act === 'memo-pin-toggle') {
+      ui.memoPinned = !ui.memoPinned;
+      var msw = $('#memoPinSwitch'); if (msw) msw.setAttribute('aria-checked', ui.memoPinned ? 'true' : 'false');
+      return;
+    }
+    if (act === 'memo-search-clear') {
+      ui.memoQuery = '';
+      var msi = $('#memoSearch'); if (msi) { msi.value = ''; try { msi.focus(); } catch (err) {} }
+      var mcl = $('#memoSearchClear'); if (mcl) mcl.hidden = true;
+      renderMemoList();
+      return;
+    }
     if (act === 'close-sheet') { closeSheet(); return; }
     if (act === 'pick-suggestion') { pickSuggestion(Number(t.getAttribute('data-idx')), t.closest('.sheet-body') ? t.closest('.sheet-body').getAttribute('data-form') : 'h'); return; }
     if (act === 'pick-market') {
@@ -2210,7 +2334,7 @@
       return;
     }
     if (act === 'save-holding') { saveHolding(); return; }
-    if (act === 'save-watch') { saveWatch(); return; }
+    if (act === 'save-memo') { saveMemo(); return; }
     if (act === 'delete-holding') {
       var dh = findHolding(t.getAttribute('data-id'));
       if (!dh) return;
@@ -2224,21 +2348,21 @@
       });
       return;
     }
-    if (act === 'delete-watch') {
-      var dw = findWatch(t.getAttribute('data-id'));
-      if (!dw) return;
+    if (act === 'delete-memo') {
+      var dm = findMemo(t.getAttribute('data-id'));
+      if (!dm) return;
+      var dmName = dm.title || memoFirstLine(dm.body) || '이 메모';
       showConfirm({
-        title:'이 관심 종목을 뺄까요?', message:'"' + dw.name + '" 종목을 관심 목록에서 빼요.',
-        confirmLabel:'빼기', danger:true,
+        title:'이 메모를 삭제할까요?', message:'"' + dmName + '" 메모를 지워요. 되돌릴 수 없어요.',
+        confirmLabel:'삭제', danger:true,
         onConfirm: function () {
-          watch = watch.filter(function (x) { return x.id !== dw.id; });
-          closeSheet(); saveLocal(true); renderAll(); toast('관심 종목에서 뺐어요');
+          memos = memos.filter(function (x) { return x.id !== dm.id; });
+          closeSheet(); saveLocal(true); renderAll(); toast('메모를 삭제했어요');
         }
       });
       return;
     }
-    if (act === 'sample-add') { addSample(false); return; }
-    if (act === 'sample-add-watch') { addSample(true); return; }
+    if (act === 'sample-add') { addSample(); return; }
     if (act === 'sample-clear') { clearSample(); return; }
     if (act === 'toggle-auto') {
       settings.autoRefresh = !settings.autoRefresh;
@@ -2345,6 +2469,16 @@
   }
   document.addEventListener('input', function (e) {
     var id = e.target && e.target.id;
+    if (id === 'memoSearch') {
+      ui.memoQuery = e.target.value;
+      var mclr = $('#memoSearchClear'); if (mclr) mclr.hidden = !e.target.value;
+      renderMemoList();
+      return;
+    }
+    if (id === 'memoBody') {
+      var mcnt = $('#memoBodyCount'); if (mcnt) mcnt.textContent = e.target.value.length.toLocaleString('ko-KR') + ' / 20,000자';
+      return;
+    }
     if (id === 'hSearch') { onSearchInput('h', e.target.value); return; }
     if (id === 'wSearch') { onSearchInput('w', e.target.value); return; }
     if (id === 'hSymbol' || id === 'hName') {
@@ -2372,7 +2506,7 @@
     }
     /* 시트의 입력칸에서 Enter → 저장 (검색칸은 제외) */
     if (e.key === 'Enter' && e.target && e.target.matches && e.target.matches('#sheet input') && e.target.id !== 'hSearch' && e.target.id !== 'wSearch') {
-      var act = ui.sheetMode === 'holding' ? 'save-holding' : ui.sheetMode === 'watch' ? 'save-watch' : ui.sheetMode === 'broker' ? 'save-broker' : null;
+      var act = ui.sheetMode === 'holding' ? 'save-holding' : ui.sheetMode === 'memo' ? 'save-memo' : ui.sheetMode === 'broker' ? 'save-broker' : null;
       if (act) { e.preventDefault(); var btn = document.querySelector('#sheet [data-act="' + act + '"]'); if (btn) btn.click(); }
     }
   });
@@ -2419,7 +2553,7 @@
   /* 테스트·디버그용 읽기 전용 훅 (앱 동작에는 쓰이지 않음) */
   window.__cs = {
     version: APP_VERSION,
-    state: function () { return { holdings: holdings, watch: watch, brokers: brokers, settings: settings, quotes: quotes, usdKrw: usdKrw, ui: { screen: ui.screen, market: ui.market, broker: ui.broker, sort: ui.sort, locked: ui.locked } }; },
+    state: function () { return { holdings: holdings, watch: watch, memos: memos, brokers: brokers, settings: settings, quotes: quotes, usdKrw: usdKrw, ui: { screen: ui.screen, market: ui.market, broker: ui.broker, sort: ui.sort, memoQuery: ui.memoQuery, locked: ui.locked } }; },
     metrics: function () { return holdings.map(function (h) { var m = holdingMetrics(h); return { id: h.id, symbol: h.symbol, valueKrw: m.valueKrw, costKrw: m.costKrw, pnl: m.pnl, pnlPct: m.pnlPct, todayKrw: m.todayKrw, price: m.price }; }); },
     fxRate: fxRate,
     refresh: function () { refreshQuotes(false); }

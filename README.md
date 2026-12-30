@@ -5,9 +5,10 @@
 - 라이브: https://chopi-stock.vercel.app/
 - 보유 종목은 사용자가 직접 입력하며, HTML·저장소에는 심지 않는다. (첫 화면 빈 상태 + `샘플로 둘러보기`)
 - 데이터는 기기 `localStorage`(`cs_*`)와 가족 Firebase RTDB `chopistock/{roomKey}`(PIN `0486` 해시 파생)에만 저장한다. 기존 `chopidiary` / `chopiledger` 경로는 건드리지 않는다.
-- PIN 잠금(4자리, `0486`) · JSON 백업/복원 · 다크 모드 · 4탭(자산·통계·관심·관리). cs-v3부터 앱을 새로 열 때마다(새 세션마다) 잠금 화면을 먼저 띄우고, 해제 표시는 `sessionStorage`(`cs_pwa_unlocked`)에만 둔다(같은 탭 새로고침은 해제 유지).
+- PIN 잠금(4자리, `0486`) · JSON 백업/복원 · 다크 모드 · 4탭(자산·통계·메모·관리). cs-v7부터 하단 3번째 탭이 자유 메모장 `메모`다(제목·본문, 상단 고정, 실시간 검색, 삭제). 옛 `관심` 탭은 화면에서 빠졌지만 `cs_watch` 데이터와 동기화 필드는 그대로 보존한다. cs-v3부터 앱을 새로 열 때마다(새 세션마다) 잠금 화면을 먼저 띄우고, 해제 표시는 `sessionStorage`(`cs_pwa_unlocked`)에만 둔다(같은 탭 새로고침은 해제 유지).
 - 테마: cs-v2 — 고급스러운 붉은색(소프트 로즈·버건디) 라이트/다크, 딥 루비 가죽 지갑 + 골드 스파크라인 아이콘.
 - cs-v4부터 국내 6자리 단축코드는 숫자+영문 대문자 혼합(예: `0011A0` → `0011A0.KQ`, `0011A0.KS`)도 허용하고 소문자는 대문자로 자동 변환한다. 미국 모드의 순수 영문 6자 티커(예: `QCSTIX`)는 막지 않는다.
+- cs-v7부터 하단 3번째 탭을 `메모`로 교체: 자유 메모장(`cs_memos`, `{ id, title, body, pinned, createdAt, updatedAt }`) — 제목(선택, 80자)·본문(20,000자), 상단 고정, 제목·본문 실시간 검색, 확인 후 삭제, 줄바꿈 유지·3줄 미리보기. Firebase 동기화 페이로드(`chopistock/{roomKey}`)의 `memos` 필드로 폰·PC가 맞춰지고, `holdings`·`brokers`·`settings`·`meta`와 레거시 `watch`(`cs_watch`)는 지우거나 덮어쓰지 않는다. JSON 백업/복원에도 `cs_memos`가 들어가며 옛 백업 파일(메모 없음)도 그대로 복원된다.
 - cs-v6부터 국내 주식·미국 주식/ETF·원/달러 환율·종목 검색 **모두 네이버 금융 공개 데이터 단일 출처**로 통합했다(외부 시세 제공자 의존성 없음).
   - 국내 주식(`.KS`/`.KQ`): `https://m.stock.naver.com/api/stock/{code}/basic` — 정규장 + NXT 프리/애프터마켓 `overMarketPriceInfo` 반영.
   - 미국 주식/ETF: `https://m.stock.naver.com/front-api/search/autoComplete?query={sym}&target=stock`으로 정확한 `reutersCode`를 찾아(메모리 24시간 캐시, 예: `AAPL` → `AAPL.O`, `KO` → `KO`, `SCHD` → `SCHD.K`, `BRK-B` → `BRKb`) `https://api.stock.naver.com/stock/{reutersCode}/basic`(없으면 `/etf/{reutersCode}/basic`)을 조회한다. 매칭이 없으면 `.O` → `.N` → `.K` → `.A` → 무접미사 순서로 조회한다. 프리/애프터마켓 `overMarketPriceInfo`도 국내와 같은 규칙으로 반영한다.
@@ -21,7 +22,7 @@
 | 파일 | 역할 |
 | --- | --- |
 | `index.html` | 앱 본체 (단일 파일, 외부 빌드 없음) |
-| `sw.js` | 서비스 워커 — `CACHE_VERSION = 'cs-v6'`, `/api/` 는 캐시하지 않고 항상 네트워크(`no-store`) |
+| `sw.js` | 서비스 워커 — `CACHE_VERSION = 'cs-v7'`, `/api/` 는 캐시하지 않고 항상 네트워크(`no-store`) |
 | `manifest.webmanifest` | PWA 매니페스트 (`초피의 비밀 지갑`, `standalone`) |
 | `icons/` | 앱 아이콘 4종 (`icon-192.png`, `icon-512.png`, `apple-touch-icon.png`, `favicon.png`) |
 | `api/quote.js` | `GET /api/quote?symbols=005930.KS,012860.KQ,0011A0.KQ,AAPL,KRW=X` — 국내·미국 주식/ETF·원/달러 환율을 네이버 금융 공개 API로 병렬 중계 (Vercel Serverless) |
