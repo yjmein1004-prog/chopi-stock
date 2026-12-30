@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- 2026-12-30 초피의 비밀 지갑 cs-v9 (증권사가 다르면 같은 종목도 따로 등록 · 통계에서 같은 종목은 증권사로 구분 · 홈 종목 카드에 매입금액 표시 · 하단 메모 탭 자유 메모장 · 국내·미국 주식·환율·검색 100% 네이버 금융 단일 출처 · 영숫자 6자리 국내 종목코드 · 붉은색 테마 · 열 때마다 PIN 잠금) — 국내·미국 주식 실시간 시세 PWA -->
+<!-- 2026-12-30 초피의 비밀 지갑 cs-v10 (관리 탭 메뉴 카드·증권사 목록 드래그 순서 변경 · 증권사가 다르면 같은 종목도 따로 등록 · 통계에서 같은 종목은 증권사로 구분 · 홈 종목 카드에 매입금액 표시 · 하단 메모 탭 자유 메모장 · 국내·미국 주식·환율·검색 100% 네이버 금융 단일 출처 · 영숫자 6자리 국내 종목코드 · 붉은색 테마 · 열 때마다 PIN 잠금) — 국내·미국 주식 실시간 시세 PWA -->
 <html lang="ko">
 <head>
 <meta charset="utf-8">
@@ -407,6 +407,32 @@
   .broker-row{display:flex;align-items:center;gap:6px;padding:7px 0}
   .broker-row+.broker-row{border-top:1px solid var(--line)}
   .broker-name{flex:1;min-width:0;font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  /* cs-v10 — 관리 탭 메뉴 카드·증권사 목록 드래그 순서 변경 */
+  .card-tools{display:flex;align-items:center;gap:6px;flex:none}
+  .drag-handle{
+    width:34px;height:34px;border-radius:10px;flex:none;
+    display:inline-flex;align-items:center;justify-content:center;
+    background:transparent;color:var(--faint);
+    touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;
+    cursor:grab;transition:background 120ms ease-out,color 120ms ease-out;
+  }
+  .drag-handle .glyph{width:18px;height:18px}
+  .drag-handle:hover,.drag-handle:focus-visible{background:var(--fill);color:var(--quiet)}
+  .drag-handle:active,.drag-handle.active{cursor:grabbing;background:var(--fill-2);color:var(--accent)}
+  .drag-handle.sm{width:32px;height:32px;border-radius:9px}
+  .drag-handle.sm .glyph{width:16px;height:16px}
+  .m-group{-webkit-user-select:none;user-select:none}
+  .m-group.drag-src{opacity:.42;outline:2px dashed var(--accent);outline-offset:-2px;box-shadow:none}
+  .broker-row.drag-src{opacity:.42;outline:2px dashed var(--accent);outline-offset:-2px;border-radius:12px;background:var(--accent-soft)}
+  .drag-ghost{
+    position:fixed;z-index:150;margin:0;pointer-events:none;
+    background:var(--card);border:1px solid var(--accent);border-radius:20px;
+    box-shadow:0 18px 44px rgba(62,26,33,.28),0 2px 8px rgba(62,26,33,.18);
+    opacity:.96;will-change:transform;transform-origin:center;
+  }
+  .broker-row.drag-ghost{border-radius:12px;padding:7px 8px;box-shadow:0 12px 30px rgba(62,26,33,.24),0 2px 8px rgba(62,26,33,.14)}
+  @media (prefers-color-scheme: dark){ .drag-ghost{box-shadow:0 18px 44px rgba(0,0,0,.5),0 2px 8px rgba(0,0,0,.35)} }
+  body.dragging-active{-webkit-user-select:none;user-select:none;cursor:grabbing}
   .broker-count{flex:none;font-size:11.5px;color:var(--faint);font-weight:600;margin-right:2px}
   .fx-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding-top:6px}
   .fx-row label{font-size:13px;font-weight:600;color:var(--quiet)}
@@ -551,6 +577,7 @@
   <symbol id="glyph-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
   <symbol id="glyph-trend-up" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16l6-6 4 4 6-7M15 7h5v5"/></symbol>
   <symbol id="glyph-globe" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17"/><path d="M12 3.5c2.6 2.4 4 5.3 4 8.5s-1.4 6.1-4 8.5c-2.6-2.4-4-5.3-4-8.5s1.4-6.1 4-8.5z"/></symbol>
+  <symbol id="glyph-drag" viewBox="0 0 24 24" fill="currentColor" stroke="none"><circle cx="9" cy="6" r="1.9"/><circle cx="15" cy="6" r="1.9"/><circle cx="9" cy="12" r="1.9"/><circle cx="15" cy="12" r="1.9"/><circle cx="9" cy="18" r="1.9"/><circle cx="15" cy="18" r="1.9"/></symbol>
 </svg>
 
 <aside class="sidebar" aria-label="주 메뉴">
@@ -621,7 +648,7 @@
   'use strict';
 
   /* ══════════════ 기본 상수 ══════════════ */
-  var APP_VERSION = 'cs-v9';
+  var APP_VERSION = 'cs-v10';
   var TITLES = { home:'자산', stats:'통계', memo:'메모', manage:'관리' };
   var NAV = [
     { id:'home', label:'자산', icon:'wallet' },
@@ -639,7 +666,19 @@
     { id:'brk_mirae', name:'미래에셋증권' },
     { id:'brk_nh', name:'NH투자증권' }
   ];
-  var DEFAULT_SETTINGS = { version:1, autoRefresh:true, manualFx:false, manualRate:1330 };
+  /* cs-v10 — 관리 탭 카드 순서(드래그로 바꾼 메뉴 순서). 모르는 id는 버리고 빠진 카드는 뒤에 보충한다 */
+  var MANAGE_CARDS = ['broker','fx','data','sync','lock','sample'];
+  var DEFAULT_SETTINGS = { version:1, autoRefresh:true, manualFx:false, manualRate:1330, manageOrder:['broker','fx','data','sync','lock','sample'] };
+  function sanitizeManageOrder(arr){
+    var out = [];
+    if(Array.isArray(arr)){
+      arr.forEach(function(id){
+        if(typeof id === 'string' && MANAGE_CARDS.indexOf(id) !== -1 && out.indexOf(id) === -1) out.push(id);
+      });
+    }
+    MANAGE_CARDS.forEach(function(id){ if(out.indexOf(id) === -1) out.push(id); });
+    return out;
+  }
   var PALETTE = ['#8E2436','#C4556A','#E395A3','#D08A3E','#7C4C7A','#5B7C8D','#B49A7A','#A8555F','#E0B37A','#8E6E9E','#6F8F7F','#C9BBAA'];
 
   function $(sel, root){ return (root || document).querySelector(sel); }
@@ -756,6 +795,7 @@
       d.manualFx = !!s.manualFx;
       var r = Number(s.manualRate);
       d.manualRate = (isFinite(r) && r > 0) ? r : d.manualRate;
+      d.manageOrder = sanitizeManageOrder(s.manageOrder);
     }
     return d;
   }
@@ -1441,6 +1481,9 @@
   }
 
   /* ══════════════ 관리 ══════════════ */
+  function dragHandleHtml(kind){
+    return '<button type="button" class="drag-handle' + (kind === 'broker' ? ' sm' : '') + '" data-drag-handle="' + kind + '" aria-label="순서 변경" title="드래그해서 순서 변경"><svg class="glyph" aria-hidden="true"><use href="#glyph-drag"></use></svg></button>';
+  }
   function renderManage(){
     var el = $('#screen-manage');
     if(!el) return;
@@ -1450,6 +1493,7 @@
     var brokerRows = brokers.map(function(b){
       var n = holdings.filter(function(h){ return h.broker === b.id; }).length;
       return '<div class="broker-row" data-broker-id="' + esc(b.id) + '">' +
+        dragHandleHtml('broker') +
         '<span class="broker-name">' + esc(b.name) + '</span>' +
         '<span class="broker-count">' + (n ? n + '종목' : '') + '</span>' +
         '<button type="button" class="icon-btn sm" data-act="broker-edit" data-id="' + esc(b.id) + '" aria-label="' + esc(b.name) + ' 이름 수정"><svg class="glyph" aria-hidden="true"><use href="#glyph-pencil"></use></svg></button>' +
@@ -1457,15 +1501,15 @@
       '</div>';
     }).join('') || '<p class="cap" style="padding:6px 0">등록된 증권사가 없어요. 종목은 \'기타\'로 묶여요.</p>';
 
-    var brokerCard = '<section class="card m-group" id="manageBrokers" aria-label="증권사 관리">' +
-      '<div class="card-head"><h3 class="card-title">증권사</h3><button type="button" class="btn sm" data-act="broker-add"><svg class="glyph" aria-hidden="true"><use href="#glyph-plus"></use></svg>추가</button></div>' +
+    var brokerCard = '<section class="card m-group" id="manageBrokers" data-manage-card="broker" aria-label="증권사 관리">' +
+      '<div class="card-head"><h3 class="card-title">증권사</h3><div class="card-tools"><button type="button" class="btn sm" data-act="broker-add"><svg class="glyph" aria-hidden="true"><use href="#glyph-plus"></use></svg>추가</button>' + dragHandleHtml('card') + '</div></div>' +
       '<div class="broker-list" id="brokerList">' + brokerRows + '</div>' +
-      '<p class="hint">종목을 등록할 때 고르는 증권사예요. 삭제하면 그 증권사의 종목은 \'기타\'로 옮겨져요.</p>' +
+      '<p class="hint">종목을 등록할 때 고르는 증권사예요. 손잡이를 끌어 순서를 바꿀 수 있어요. 삭제하면 그 증권사의 종목은 \'기타\'로 옮겨져요.</p>' +
     '</section>';
 
     var liveFx = (typeof usdKrw === 'number') ? nf2.format(usdKrw) + '원' : '—';
-    var fxCard = '<section class="card m-group" id="manageQuote" aria-label="시세와 환율 설정">' +
-      '<div class="card-head"><h3 class="card-title">시세·환율</h3></div>' +
+    var fxCard = '<section class="card m-group" id="manageQuote" data-manage-card="fx" aria-label="시세와 환율 설정">' +
+      '<div class="card-head"><h3 class="card-title">시세·환율</h3><div class="card-tools">' + dragHandleHtml('card') + '</div></div>' +
       '<div class="m-row"><div><div class="m-label">시세 자동 갱신</div><div class="m-desc">앱을 보고 있을 때 60초마다 새 시세로 바꿔요</div></div>' +
         '<button type="button" class="switch" role="switch" aria-checked="' + (settings.autoRefresh ? 'true' : 'false') + '" data-act="toggle-auto" aria-label="시세 자동 갱신"><span></span></button></div>' +
       '<div class="m-row"><div><div class="m-label">수동 환율 보정</div><div class="m-desc">실시간 원/달러 대신 직접 넣은 환율로 미국 종목을 원화 환산해요</div></div>' +
@@ -1479,8 +1523,8 @@
       '<p class="hint" id="quoteSourceHint">국내 주식(정규장 + NXT 시간외), 미국 주식(프리·애프터마켓 포함), 원/달러 환율 시세는 모두 네이버 금융 공개 데이터를 기준으로 보여 줘요.</p>' +
     '</section>';
 
-    var dataCard = '<section class="card m-group" id="manageData" aria-label="백업과 복원">' +
-      '<div class="card-head"><h3 class="card-title">백업·복원</h3></div>' +
+    var dataCard = '<section class="card m-group" id="manageData" data-manage-card="data" aria-label="백업과 복원">' +
+      '<div class="card-head"><h3 class="card-title">백업·복원</h3><div class="card-tools">' + dragHandleHtml('card') + '</div></div>' +
       '<div class="btn-row">' +
         '<button type="button" class="btn" data-act="backup-export"><svg class="glyph" aria-hidden="true"><use href="#glyph-download"></use></svg>JSON 백업</button>' +
         '<button type="button" class="btn" data-act="backup-import"><svg class="glyph" aria-hidden="true"><use href="#glyph-upload"></use></svg>JSON 복원</button>' +
@@ -1489,8 +1533,8 @@
     '</section>';
 
     var roomLabel = pwaRoom ? (pwaRoom.slice(0, 8) + '…') : '아직 연결 전';
-    var syncCard = '<section class="card m-group" id="manageSync" aria-label="동기화">' +
-      '<div class="card-head"><h3 class="card-title">동기화</h3></div>' +
+    var syncCard = '<section class="card m-group" id="manageSync" data-manage-card="sync" aria-label="동기화">' +
+      '<div class="card-head"><h3 class="card-title">동기화</h3><div class="card-tools">' + dragHandleHtml('card') + '</div></div>' +
       '<div class="m-row"><div><div class="m-label">Firebase 연결 상태</div><div class="m-desc">같은 PIN을 넣은 기기끼리 자동으로 맞춰요</div></div>' +
         '<span class="sync-line"><span class="sync-dot"></span><span class="sync-text">기기 저장</span></span></div>' +
       '<div class="m-row"><div><div class="m-label">방 번호</div><div class="m-desc mono" id="syncRoomLabel">' + esc(roomLabel) + '</div></div>' +
@@ -1498,8 +1542,8 @@
       '<p class="hint">데이터는 기존 가족 Firebase 실시간 DB의 <span class="mono">chopistock/</span> 방에만 따로 저장돼요.</p>' +
     '</section>';
 
-    var lockCard = '<section class="card m-group" id="manageLock" aria-label="잠금">' +
-      '<div class="card-head"><h3 class="card-title">잠금</h3></div>' +
+    var lockCard = '<section class="card m-group" id="manageLock" data-manage-card="lock" aria-label="잠금">' +
+      '<div class="card-head"><h3 class="card-title">잠금</h3><div class="card-tools">' + dragHandleHtml('card') + '</div></div>' +
       '<div class="m-row"><div><div class="m-label">이 기기에서 PIN 잠금 사용</div><div class="m-desc">앱을 새로 열 때마다 PIN 4자리를 물어봐요. 끄면 이 기기에서는 PIN을 묻지 않아요 (기기별 설정)</div></div>' +
         '<button type="button" class="switch" role="switch" aria-checked="' + (lockOn ? 'true' : 'false') + '" data-act="toggle-lock" aria-label="이 기기에서 PIN 잠금 사용"><span></span></button></div>' +
       '<div class="btn-row">' +
@@ -1509,8 +1553,8 @@
     '</section>';
 
     var hasSample = holdings.some(function(h){ return h.sample; }) || watch.some(function(w){ return w.sample; });
-    var sampleCard = '<section class="card m-group" id="manageSample" aria-label="샘플 데이터">' +
-      '<div class="card-head"><h3 class="card-title">샘플 데이터</h3></div>' +
+    var sampleCard = '<section class="card m-group" id="manageSample" data-manage-card="sample" aria-label="샘플 데이터">' +
+      '<div class="card-head"><h3 class="card-title">샘플 데이터</h3><div class="card-tools">' + dragHandleHtml('card') + '</div></div>' +
       '<div class="btn-row">' +
         '<button type="button" class="btn" data-act="sample-add">샘플로 둘러보기</button>' +
         '<button type="button" class="btn ghost-danger" data-act="sample-clear"' + (hasSample ? '' : ' disabled') + '>샘플 지우기</button>' +
@@ -1518,8 +1562,12 @@
       '<p class="hint">샘플은 국내 2종목(삼성전자·모베이스전자)과 미국 2종목(애플·엔비디아)이에요. 실제 시세로 계산되고, 샘플 지우기로 깔끔하게 비울 수 있어요.</p>' +
     '</section>';
 
+    var manageCards = { broker:brokerCard, fx:fxCard, data:dataCard, sync:syncCard, lock:lockCard, sample:sampleCard };
+    var manageOrder = sanitizeManageOrder(settings.manageOrder);
+    var manageHtml = manageOrder.map(function(id){ return manageCards[id] || ''; }).join('');
+
     el.innerHTML = '<h2 class="screen-title">관리</h2>' +
-      '<div class="manage-grid">' + brokerCard + fxCard + dataCard + syncCard + lockCard + sampleCard + '</div>' +
+      '<div class="manage-grid" id="manageGrid">' + manageHtml + '</div>' +
       '<p class="m-ver" id="versionLabel">초피의 비밀 지갑 · 버전 ' + APP_VERSION + '</p>' +
       '<p class="foot-note">시세는 국내·미국 주식과 원/달러 환율 모두 네이버 금융 공개 데이터를 기준으로 보여 주며, 투자 조언이 아니에요.<br>보유 종목은 이 기기와 가족 Firebase 방에만 저장돼요.</p>';
   }
@@ -2309,6 +2357,168 @@
     var box = $('#' + p + 'Suggest'); if (box) { box.hidden = true; box.innerHTML = ''; }
     var curLbl = $('#hCurLabel'); if (p === 'h' && curLbl) curLbl.textContent = mode === 'US' ? 'USD' : '원';
   }
+
+  /* ══════════════ 관리 탭 드래그 순서 변경 (cs-v10) ══════════════ */
+  var dragState = null;
+  function dragItemOf(handle){
+    var kind = handle.getAttribute('data-drag-handle');
+    var sel = kind === 'card' ? '.m-group[data-manage-card]' : '.broker-row[data-broker-id]';
+    var item = handle.closest ? handle.closest(sel) : null;
+    return (item && kind) ? { kind: kind, item: item } : null;
+  }
+  function onDragPointerDown(e){
+    if (dragState) return;
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    var handle = e.target && e.target.closest ? e.target.closest('[data-drag-handle]') : null;
+    if (!handle) return;
+    var found = dragItemOf(handle);
+    if (!found) return;
+    if (e.preventDefault) e.preventDefault();
+    try { handle.setPointerCapture(e.pointerId); } catch (err) {}
+    dragState = { kind: found.kind, item: found.item, handle: handle, pointerId: e.pointerId, startX: e.clientX, startY: e.clientY, moved: false, ghost: null };
+  }
+  function beginGhostDrag(){
+    var d = dragState;
+    var rect = d.item.getBoundingClientRect();
+    var ghost = d.item.cloneNode(true);
+    ghost.classList.add('drag-ghost');
+    ghost.removeAttribute('data-manage-card');
+    ghost.removeAttribute('data-broker-id');
+    ghost.setAttribute('aria-hidden', 'true');
+    /* 복사해 따라다니는 그림자는 문서에 남지 않게 id·동작 속성을 지운다 */
+    Array.prototype.slice.call(ghost.querySelectorAll('[id]')).forEach(function(el){ el.removeAttribute('id'); });
+    Array.prototype.slice.call(ghost.querySelectorAll('[data-act]')).forEach(function(el){ el.removeAttribute('data-act'); });
+    Array.prototype.slice.call(ghost.querySelectorAll('[data-drag-handle]')).forEach(function(el){ el.removeAttribute('data-drag-handle'); });
+    Array.prototype.slice.call(ghost.querySelectorAll('button,input,select,textarea')).forEach(function(el){ el.setAttribute('tabindex', '-1'); });
+    ghost.style.width = rect.width + 'px';
+    ghost.style.height = rect.height + 'px';
+    ghost.style.left = rect.left + 'px';
+    ghost.style.top = rect.top + 'px';
+    document.body.appendChild(ghost);
+    d.ghost = ghost;
+    d.item.classList.add('drag-src');
+    if (d.handle) d.handle.classList.add('active');
+    document.body.classList.add('dragging-active');
+    /* 화면 가장자리로 끌면 자동으로 스크롤해서 멀리 있는 카드까지 옮길 수 있게 한다 */
+    d.scrollTimer = setInterval(function(){ dragAutoScroll(); }, 16);
+  }
+  function dragAutoScroll(){
+    var d = dragState;
+    if (!d || !d.moved) return;
+    var y = d.lastY, h = window.innerHeight || document.documentElement.clientHeight;
+    var edge = 84, speed = 0;
+    if (y < edge) speed = -Math.ceil((edge - y) / 4);
+    else if (y > h - edge) speed = Math.ceil((y - (h - edge)) / 4);
+    if (!speed) return;
+    var before = window.scrollY || window.pageYOffset || 0;
+    window.scrollBy(0, Math.max(-22, Math.min(22, speed)));
+    var after = window.scrollY || window.pageYOffset || 0;
+    if (after !== before) dragReorder(d, d.lastX, d.lastY);
+  }
+  function dragReorder(d, x, y){
+    var container = d.item.parentNode;
+    if (!container) return;
+    var itemSel = d.kind === 'card' ? '.m-group[data-manage-card]' : '.broker-row[data-broker-id]';
+    var siblings = Array.prototype.slice.call(container.children).filter(function(el){ return el !== d.item && el.matches && el.matches(itemSel); });
+    if (!siblings.length) return;
+    var target = null;
+    var under = document.elementFromPoint(x, y);
+    if (under && under.closest) {
+      var hit = under.closest(itemSel);
+      if (hit && hit !== d.item && hit.parentNode === container) target = hit;
+    }
+    if (!target) {
+      var best = null, bestDist = Infinity;
+      siblings.forEach(function(sib){
+        var r = sib.getBoundingClientRect();
+        /* 2열 그리드에서도 같은 줄의 옆 카드가 아래 줄 카드보다 가깝게 잡히도록 세로 거리에 무게를 준다 */
+        var dist = Math.abs(y - (r.top + r.height / 2)) * 2.5 + Math.abs(x - (r.left + r.width / 2));
+        if (dist < bestDist) { bestDist = dist; best = sib; }
+      });
+      target = best;
+    }
+    if (!target) return;
+    var tr = target.getBoundingClientRect();
+    var midY = tr.top + tr.height / 2;
+    var cols = 1;
+    if (d.kind === 'card') {
+      var gtc = (getComputedStyle(container).gridTemplateColumns || '').trim();
+      if (gtc) cols = gtc.split(/\s+/).length;
+    }
+    var before;
+    if (cols > 1 && Math.abs(y - midY) <= tr.height * 0.18) before = x < tr.left + tr.width / 2;
+    else before = y < midY;
+    if (before) {
+      if (d.item.nextElementSibling !== target) container.insertBefore(d.item, target);
+    } else {
+      if (target.nextElementSibling !== d.item) container.insertBefore(d.item, target.nextElementSibling);
+    }
+  }
+  function onDragPointerMove(e){
+    var d = dragState;
+    if (!d || e.pointerId !== d.pointerId) return;
+    if (!document.body.contains(d.item)) { finishDrag(true); return; }
+    d.lastX = e.clientX; d.lastY = e.clientY;
+    var dx = e.clientX - d.startX, dy = e.clientY - d.startY;
+    if (!d.moved) {
+      if (Math.abs(dx) + Math.abs(dy) < 5) return;
+      d.moved = true;
+      beginGhostDrag();
+    }
+    if (e.cancelable) e.preventDefault();
+    if (d.ghost) d.ghost.style.transform = 'translate(' + dx + 'px,' + dy + 'px) rotate(1.5deg) scale(1.015)';
+    dragReorder(d, e.clientX, e.clientY);
+  }
+  function finishDrag(cancel){
+    var d = dragState;
+    if (!d) return;
+    dragState = null;
+    if (d.scrollTimer) clearInterval(d.scrollTimer);
+    if (d.ghost && d.ghost.parentNode) d.ghost.parentNode.removeChild(d.ghost);
+    d.item.classList.remove('drag-src');
+    if (d.handle) d.handle.classList.remove('active');
+    document.body.classList.remove('dragging-active');
+    if (!d.moved) return;
+    var container = d.item.parentNode;
+    if (cancel || !container) { renderScreen(); return; }
+    if (d.kind === 'card') {
+      var ids = Array.prototype.slice.call(container.children)
+        .map(function(el){ return el.getAttribute ? el.getAttribute('data-manage-card') : null; })
+        .filter(Boolean);
+      var next = sanitizeManageOrder(ids);
+      var prev = sanitizeManageOrder(settings.manageOrder);
+      if (next.join(',') !== prev.join(',')) {
+        settings.manageOrder = next;
+        saveLocal(true);
+        renderAll();
+        toast('메뉴 순서를 바꿨어요');
+      } else {
+        renderScreen();
+      }
+    } else {
+      var rowIds = Array.prototype.slice.call(container.children)
+        .map(function(el){ return el.getAttribute ? el.getAttribute('data-broker-id') : null; })
+        .filter(Boolean);
+      var byId = {};
+      brokers.forEach(function(b){ byId[b.id] = b; });
+      var nextBrokers = [];
+      rowIds.forEach(function(id){ if (byId[id]) { nextBrokers.push(byId[id]); delete byId[id]; } });
+      brokers.forEach(function(b){ if (byId[b.id]) nextBrokers.push(b); });
+      var changed = nextBrokers.length !== brokers.length || nextBrokers.some(function(b, i){ return b !== brokers[i]; });
+      if (changed) {
+        brokers = nextBrokers;
+        saveLocal(true);
+        renderAll();
+        toast('증권사 순서를 바꿨어요');
+      } else {
+        renderScreen();
+      }
+    }
+  }
+  document.addEventListener('pointerdown', onDragPointerDown);
+  document.addEventListener('pointermove', onDragPointerMove, { passive:false });
+  document.addEventListener('pointerup', function(e){ if (dragState && e.pointerId === dragState.pointerId) finishDrag(false); });
+  document.addEventListener('pointercancel', function(e){ if (dragState && e.pointerId === dragState.pointerId) finishDrag(true); });
 
   /* ══════════════ 이벤트 ══════════════ */
   function onAction(e){

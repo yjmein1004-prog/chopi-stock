@@ -1,8 +1,8 @@
 /* 초피의 비밀 지갑 — 오프라인 캐시 서비스 워커
-   index.html이나 아이콘을 고친 뒤에는 아래 CACHE_VERSION을 올려 주세요 (cs-v1 → cs-v2 → cs-v3 → cs-v4 → cs-v5 → cs-v6 → cs-v7 → cs-v8 → cs-v9 ...).
+   index.html이나 아이콘을 고친 뒤에는 아래 CACHE_VERSION을 올려 주세요 (cs-v1 → cs-v2 → cs-v3 → cs-v4 → cs-v5 → cs-v6 → cs-v7 → cs-v8 → cs-v9 → cs-v10 ...).
    /api/ (시세·검색) 요청은 절대 캐시하지 않고 항상 네트워크로 보냅니다.
    Firebase(Realtime Database) 요청도 가로채지 않습니다. */
-const CACHE_VERSION = 'cs-v9';
+const CACHE_VERSION = 'cs-v10';
 const CACHE_NAME = 'chopi-stock-' + CACHE_VERSION;
 
 /* 캐시할 파일: 지갑 본문, 매니페스트, 아이콘 */
