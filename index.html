@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- 2026-12-30 초피의 비밀 지갑 cs-v8 (홈 종목 카드에 매입금액 표시 · 하단 메모 탭 자유 메모장 · 국내·미국 주식·환율·검색 100% 네이버 금융 단일 출처 · 영숫자 6자리 국내 종목코드 · 붉은색 테마 · 열 때마다 PIN 잠금) — 국내·미국 주식 실시간 시세 PWA -->
+<!-- 2026-12-30 초피의 비밀 지갑 cs-v9 (증권사가 다르면 같은 종목도 따로 등록 · 통계에서 같은 종목은 증권사로 구분 · 홈 종목 카드에 매입금액 표시 · 하단 메모 탭 자유 메모장 · 국내·미국 주식·환율·검색 100% 네이버 금융 단일 출처 · 영숫자 6자리 국내 종목코드 · 붉은색 테마 · 열 때마다 PIN 잠금) — 국내·미국 주식 실시간 시세 PWA -->
 <html lang="ko">
 <head>
 <meta charset="utf-8">
@@ -621,7 +621,7 @@
   'use strict';
 
   /* ══════════════ 기본 상수 ══════════════ */
-  var APP_VERSION = 'cs-v8';
+  var APP_VERSION = 'cs-v9';
   var TITLES = { home:'자산', stats:'통계', memo:'메모', manage:'관리' };
   var NAV = [
     { id:'home', label:'자산', icon:'wallet' },
@@ -1100,6 +1100,10 @@
     }
 
     var tc = signClass(p.today);
+    /* cs-v9 — 종목 수는 증권사 카드가 아니라 중복 없는 종목 코드 기준으로 센다 */
+    var heroSyms = {};
+    list.forEach(function(h){ heroSyms[h.symbol] = 1; });
+    var heroCount = Object.keys(heroSyms).length;
     var hero =
       '<section class="hero card" id="heroCard" aria-label="총 평가금액">' +
         '<div class="hero-top">' +
@@ -1109,7 +1113,7 @@
         '<div class="hero-amount" id="heroTotal">' + (p.hasValue ? fmtKrw(p.total) : '0원') + '</div>' +
         '<div class="hero-pnl" id="heroPnl">' + pnlHtml + '</div>' +
         '<div class="hero-grid">' +
-          '<div class="hero-cell"><span class="lbl">총 투자원금</span><b id="heroCost">' + (p.hasValue ? fmtKrw(p.cost) : '0원') + '</b><em class="flat">' + list.length + '종목</em></div>' +
+          '<div class="hero-cell"><span class="lbl">총 투자원금</span><b id="heroCost">' + (p.hasValue ? fmtKrw(p.cost) : '0원') + '</b><em class="flat">' + heroCount + '종목</em></div>' +
           '<div class="hero-cell"><span class="lbl">오늘 변동</span><b id="heroToday" class="' + tc + '">' + (p.hasValue ? fmtSignedKrw(p.today) : '—') + '</b><em class="' + tc + '" id="heroTodayPct">' + arrow(p.today) + fmtPct(p.todayPct) + '</em></div>' +
           '<div class="hero-cell" id="heroFxCell">' + fxCell + '</div>' +
           '<div class="hero-cell" id="heroUpdatedCell">' + updatedCell + '</div>' +
@@ -1223,9 +1227,19 @@
     var valued = rows.filter(function(x){ return x.m.valueKrw != null && x.m.valueKrw > 0; }).sort(function(a,b){ return b.m.valueKrw - a.m.valueKrw; });
     var total = valued.reduce(function(s,x){ return s + x.m.valueKrw; }, 0);
     var p = computePortfolio(holdings);
+    /* cs-v9 — 같은 종목이 여러 증권사에 있을 수 있다. 그때는 통계 이름 옆에 증권사를 붙여 카드별로 구분한다. */
+    var symCount = {};
+    holdings.forEach(function(h){ symCount[h.symbol] = (symCount[h.symbol] || 0) + 1; });
+    var uniqueTotal = Object.keys(symCount).length;
+    var krSyms = {}, usSyms = {};
+    holdings.forEach(function(h){ if(h.market === 'KR') krSyms[h.symbol] = 1; else usSyms[h.symbol] = 1; });
+    function statName(h){ return h.name + (symCount[h.symbol] > 1 ? ' · ' + brokerName(h.broker) : ''); }
+    var valuedSyms = {};
+    valued.forEach(function(x){ valuedSyms[x.h.symbol] = 1; });
+    var valuedUnique = Object.keys(valuedSyms).length;
 
-    /* 도넛: 상위 6개 + 기타 */
-    var slices = valued.slice(0, 6).map(function(x, i){ return { name:x.h.name, value:x.m.valueKrw, color:PALETTE[i % PALETTE.length] }; });
+    /* 도넛: 상위 6개 카드 + 기타 */
+    var slices = valued.slice(0, 6).map(function(x, i){ return { name:statName(x.h), value:x.m.valueKrw, color:PALETTE[i % PALETTE.length] }; });
     if(valued.length > 6){
       var rest = valued.slice(6).reduce(function(s,x){ return s + x.m.valueKrw; }, 0);
       slices.push({ name:'기타 ' + (valued.length - 6) + '종목', value:rest, color:PALETTE[11] });
@@ -1246,12 +1260,13 @@
         '<span class="lg-pct">' + pct.toFixed(1) + '%</span></div>' +
         '<span class="lg-amt">' + fmtKrw(s.value) + '</span></div></div>';
     }).join('');
+    var donutCountText = valuedUnique === valued.length ? (valued.length + '종목') : (valuedUnique + '종목 · ' + valued.length + '건');
     var donutCard = '<section class="card" id="statDonutCard" aria-label="종목별 비중">' +
-      '<div class="card-head"><h3 class="card-title">종목별 비중</h3><span class="card-sub">' + valued.length + '종목 · ' + fmtKrw(total) + '</span></div>' +
+      '<div class="card-head"><h3 class="card-title">종목별 비중</h3><span class="card-sub">' + donutCountText + ' · ' + fmtKrw(total) + '</span></div>' +
       (valued.length
         ? '<div class="donut-wrap"><svg class="donut" viewBox="0 0 200 200" role="img" aria-label="종목별 비중 도넛 차트">' +
             '<circle cx="100" cy="100" r="72" fill="none" stroke="var(--fill)" stroke-width="24"></circle>' + segs +
-            '<text x="100" y="97" text-anchor="middle" class="donut-center-num">' + valued.length + '</text>' +
+            '<text x="100" y="97" text-anchor="middle" class="donut-center-num">' + valuedUnique + '</text>' +
             '<text x="100" y="114" text-anchor="middle" class="donut-center-lbl">종목</text></svg>' +
             '<div class="donut-legend" id="donutLegend">' + legend + '</div></div>'
         : '<p class="cap">시세를 불러오는 중이에요…</p>') +
@@ -1310,9 +1325,9 @@
         '<div class="sum-cell"><span class="lbl">총 평가손익</span><b class="' + signClass(p.pnl) + '">' + fmtSignedKrw(p.pnl) + '</b><em class="' + signClass(p.pnlPct) + '">' + fmtPct(p.pnlPct) + '</em></div>' +
         '<div class="sum-cell"><span class="lbl">오늘 변동</span><b class="' + signClass(p.today) + '">' + fmtSignedKrw(p.today) + '</b><em class="' + signClass(p.todayPct) + '">' + arrow(p.today) + fmtPct(p.todayPct) + '</em></div>' +
         '<div class="sum-cell"><span class="lbl">수익 종목</span><b class="up">' + winners.length + '종목</b><em>손실 ' + losers.length + '종목</em></div>' +
-        '<div class="sum-cell"><span class="lbl">보유 종목</span><b>' + holdings.length + '종목</b><em>국내 ' + holdings.filter(function(h){ return h.market === 'KR'; }).length + ' · 미국 ' + holdings.filter(function(h){ return h.market === 'US'; }).length + '</em></div>' +
-        '<div class="sum-cell"><span class="lbl">최고 수익률</span><b>' + (best ? esc(best.h.name) : '—') + '</b><em class="' + (best ? signClass(best.m.pnlPct) : 'flat') + '">' + (best ? fmtPct(best.m.pnlPct) : '—') + '</em></div>' +
-        '<div class="sum-cell"><span class="lbl">최저 수익률</span><b>' + (worst ? esc(worst.h.name) : '—') + '</b><em class="' + (worst ? signClass(worst.m.pnlPct) : 'flat') + '">' + (worst ? fmtPct(worst.m.pnlPct) : '—') + '</em></div>' +
+        '<div class="sum-cell"><span class="lbl">보유 종목</span><b>' + uniqueTotal + '종목</b><em>국내 ' + Object.keys(krSyms).length + ' · 미국 ' + Object.keys(usSyms).length + '</em></div>' +
+        '<div class="sum-cell"><span class="lbl">최고 수익률</span><b>' + (best ? esc(statName(best.h)) : '—') + '</b><em class="' + (best ? signClass(best.m.pnlPct) : 'flat') + '">' + (best ? fmtPct(best.m.pnlPct) : '—') + '</em></div>' +
+        '<div class="sum-cell"><span class="lbl">최저 수익률</span><b>' + (worst ? esc(statName(worst.h)) : '—') + '</b><em class="' + (worst ? signClass(worst.m.pnlPct) : 'flat') + '">' + (worst ? fmtPct(worst.m.pnlPct) : '—') + '</em></div>' +
       '</div>' +
     '</section>';
 
@@ -1718,15 +1733,19 @@
     formErr('#hErr', '');
 
     var cur = sym.currency;
+    /* cs-v9 — 중복은 '종목 코드 + 증권사' 기준으로만 막는다. 증권사가 다르면 같은 종목을 따로 등록할 수 있다. */
+    var dupMsg = '같은 증권사에 이미 등록된 종목이에요. 기존 카드를 눌러 수정해 주세요.';
     if(ui.editHoldingId){
       var h = findHolding(ui.editHoldingId);
       if(!h){ closeSheet(); return; }
+      var dupEdit = holdings.some(function(x){ return x.id !== h.id && x.symbol === sym.symbol && (x.broker || '') === (broker || ''); });
+      if(dupEdit){ formErr('#hErr', dupMsg); return; }
       h.name = name.slice(0, 40); h.symbol = sym.symbol; h.market = sym.market; h.currency = cur;
       h.qty = qty; h.avgPrice = avg; h.broker = broker; h.memo = memo;
       toast('종목을 수정했어요');
     } else {
-      var dup = holdings.some(function(x){ return x.symbol === sym.symbol; });
-      if(dup){ formErr('#hErr', '이미 등록된 종목이에요. 기존 카드를 눌러 수정해 주세요.'); return; }
+      var dup = holdings.some(function(x){ return x.symbol === sym.symbol && (x.broker || '') === (broker || ''); });
+      if(dup){ formErr('#hErr', dupMsg); return; }
       holdings.push({ id: uid('h'), name: name.slice(0, 40), symbol: sym.symbol, market: sym.market, currency: cur, qty: qty, avgPrice: avg, broker: broker, memo: memo, sample: false });
       toast('종목을 추가했어요');
     }
@@ -1794,7 +1813,7 @@
   function addSample(){
     var added = 0;
     sampleHoldings().forEach(function(s){
-      if(!holdings.some(function(h){ return h.symbol === s.symbol; })){ holdings.push(s); added++; }
+      if(!holdings.some(function(h){ return h.id === s.id || (h.symbol === s.symbol && (h.broker || '') === (s.broker || '')); })){ holdings.push(s); added++; }
     });
     if(added){
       saveLocal(true); renderAll(); refreshQuotes(true);
